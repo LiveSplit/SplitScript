@@ -333,6 +333,12 @@ to inference or code generation.
   The user accepted stopping without a concrete further saving of roughly
   500 bytes or more, replacing the earlier below-30,000-byte completion gate.
   General Release compiler optimizations remain the separate P1 project below.
+- [ ] Port the ten ASR PRs after #160 through #181 using the
+  [October follow-up plan](docs/UNITY_ASR_FOLLOWUP_PLAN.md): final IL2CPP and Mono
+  profiles, export-based IL2CPP discovery, measured native scenes, and applicable
+  scanner fixes/capabilities. Preserve existing nested values and snapshots;
+  verify already-covered plain-class support instead of rewriting it. Keep
+  scanner tuning optional and measure against the current Release pipeline.
 - [ ] Exercise the managed collection surface when revisiting Alba and A Short
   Hike. Arrays and remote `List<T>` materialize as `[T]`; remote maps and sets
   retain `Map` and `Set` semantics. Keep dynamic typed tag values as a separate
