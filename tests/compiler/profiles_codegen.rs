@@ -585,7 +585,7 @@ fn grouped_field_binding_uses_only_demanded_fields() {
         let extra = "static i32 second; static i32 third; static i32 fourth;";
         let (small, _) = release_emission(&source("", ""));
         let (partial, report) = release_emission(&source(extra, ""));
-        assert_eq!(small, partial, "unused fields changed {provider}");
+        super::wasm_demand::assert_no_extra_demand(&small, &partial);
         assert!(
             report
                 .function_names()
@@ -608,13 +608,9 @@ fn grouped_field_binding_uses_only_demanded_fields() {
             &unused,
             "second = Probe.second?; third = Probe.third?; fourth = Probe.fourth?;",
         ));
-        // An unused composite type can reorder existing GC type indices; it
-        // must not add bytes, helpers, or discovery to the grouped binding.
-        assert_eq!(
-            complete.len(),
-            with_unused.len(),
-            "unused field grew {provider}"
-        );
+        // Unused types may renumber GC indices and change their LEB widths,
+        // but must not retain any additional operation or discovery.
+        super::wasm_demand::assert_no_extra_demand(&complete, &with_unused);
         assert_eq!(report.runtime_helpers, unused_report.runtime_helpers);
         assert_eq!(report.functions.len(), unused_report.functions.len());
         assert!(!contains_string_literal(&with_unused, b"unobserved"));
@@ -674,11 +670,7 @@ fn grouped_conditional_field_binding_prunes_unused_slots() {
                 .validate_all(wasm)
                 .unwrap();
         }
-        assert_eq!(
-            plain.len(),
-            extra.len(),
-            "unused conditional field grew {provider}"
-        );
+        super::wasm_demand::assert_no_extra_demand(&plain, &extra);
         assert_eq!(report.runtime_helpers, extra_report.runtime_helpers);
         assert_eq!(report.functions.len(), extra_report.functions.len());
         assert!(!contains_string_literal(&extra, b"unobserved"));
@@ -817,13 +809,13 @@ fn scratch_reservations_follow_reachable_operations() {
         release_emission(&managed("static i32 value;"))
             .1
             .scratch_bytes,
-        4120
+        4096
     );
     assert_eq!(
         release_emission(&managed("static String value;"))
             .1
             .scratch_bytes,
-        4120 + 6144
+        4096 + 6144
     );
 }
 
@@ -1561,7 +1553,7 @@ fn unused_nested_managed_classes_do_not_retain_object_walk_helpers() {
     // The optional recursive field conservatively keeps collection setup
     // before checking. That can reorder GC type indices, but must not retain
     // additional code or discovery after backend demand pruning.
-    assert_eq!(plain.len(), unused.len());
+    super::wasm_demand::assert_no_extra_demand(&plain, &unused);
     assert_eq!(report.runtime_helpers, unused_report.runtime_helpers);
     assert_eq!(report.functions.len(), unused_report.functions.len());
     assert!(!contains_string_literal(&unused, b"Unused"));

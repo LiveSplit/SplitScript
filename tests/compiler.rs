@@ -23,6 +23,9 @@ const EXAMPLE: &str = include_str!("../examples/lunistice.split");
 const HELLO: &str = include_str!("../examples/hello_lunistice.split");
 const SETTINGS_EXAMPLE: &str = include_str!("../examples/lso_desktop_settings.split");
 
+#[path = "support/wasm_demand.rs"]
+mod wasm_demand;
+
 // Runtime strings may live in linear data or be constructed by GC byte-array
 // instructions. Reachability assertions must inspect both representations.
 fn contains_string_literal(wasm: &[u8], needle: &[u8]) -> bool {

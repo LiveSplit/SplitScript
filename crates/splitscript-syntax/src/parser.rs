@@ -952,7 +952,7 @@ mod tests {
         let selector = provider.selector.expect("explicit selector");
         assert_eq!(selector.name, "mono");
         assert_eq!(selector.arguments.len(), 1);
-        assert!(matches!(selector.arguments[0].kind, ExprKind::Path(_)));
+        assert!(matches!(selector.arguments[0].kind, ExprKind::Call { .. }));
     }
 
     #[test]

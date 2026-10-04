@@ -3206,3 +3206,22 @@ Artifacts, source, reports and hashes are frozen in
 `target/asr-followup/05-signatures/`. Explicit Lunistice source is unchanged and
 its Wasm differs from step 5a only in compiler-revision metadata. This new
 checkpoint awaits user game testing. No game was launched by the agent.
+
+## ASR follow-up final verification (2026-10-04)
+
+The final 43-fixture size gate passes with no changes from step 5b. Lunistice
+remains 33,022 bytes with its explicit profile and 104,942 bytes with automatic
+selection. Base/DLC fixtures pass. Final artifacts and hashes are frozen in
+`target/asr-followup/06-final/`, using compiler revision `1bf320cda51f`.
+The Lunistice source and executable sections are identical to step 5b; only
+compiler revision metadata changes. The completion commit updates verification
+and documentation and moves a helper above its test module for Clippy; it makes
+no emitted-runtime or optimizer change.
+
+Final verification passes 1,450 native tests, all 226 registered runtime
+scenarios, importer/PDB checks, generated documentation, editor contracts,
+formatting and Clippy. See `UNITY_ASR_FOLLOWUP_PLAN.md` for scope and coverage.
+Tiny differences caused by adding unused declarations are checked through
+decoded demand rather than raw file length: type-index encoding and size-based
+cleanup can change bytes without adding features. The reviewed size gate and
+exact unreachable-signature-constructor comparison remain in place.

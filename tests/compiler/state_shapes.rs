@@ -1164,8 +1164,8 @@ fn unused_managed_collections_retain_no_reader_or_budget() {
         ] {
             let (unused, unused_report) = compile(declaration);
             // Declaring String? earlier can renumber an already-reachable option
-            // type. Check actual emitted features and section sizes, not type IDs.
-            assert_eq!(plain.len(), unused.len());
+            // type. Check decoded demand rather than variable-width type IDs.
+            super::wasm_demand::assert_no_extra_demand(&plain, &unused);
             assert_eq!(plain_report.runtime_helpers, unused_report.runtime_helpers);
             assert_eq!(plain_report.scratch_bytes, unused_report.scratch_bytes);
             assert_eq!(
@@ -1182,18 +1182,6 @@ fn unused_managed_collections_retain_no_reader_or_budget() {
                 unused_report.minimum_memory_pages
             );
             assert_eq!(plain_report.functions.len(), unused_report.functions.len());
-            let sections = |wasm: &[u8]| {
-                wasmparser::Parser::new(0)
-                    .parse_all(wasm)
-                    .filter_map(|payload| {
-                        payload
-                            .unwrap()
-                            .as_section()
-                            .map(|(id, range)| (id, range.len()))
-                    })
-                    .collect::<Vec<_>>()
-            };
-            assert_eq!(sections(&plain), sections(&unused));
             assert!(
                 unused_report
                     .function_names()

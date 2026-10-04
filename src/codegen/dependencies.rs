@@ -882,6 +882,18 @@ impl BackendDependencies {
     }
 }
 
+/// Literal-only programs keep their packed static signature representation.
+pub(super) fn dynamic_signatures(
+    wasm_ir: &wasm_ir::Program,
+    reachability: &super::reachability::Reachability,
+) -> bool {
+    wasm_ir.expressions().any(|expression| {
+        reachability.contains_expression(expression.id)
+            && matches!(&expression.kind, wasm_ir::ExpressionKind::Call { target, .. }
+                if super::resolved_intrinsic(target) == Some(IntrinsicId::SignatureFromBytes))
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use crate::intrinsic_registry::RuntimeHelperId;
@@ -896,16 +908,4 @@ mod tests {
         assert!(dependencies.uses_helper(RuntimeHelperId::Utf8StringFromMemory));
         assert!(dependencies.uses_helper(RuntimeHelperId::StringFromMemory));
     }
-}
-
-/// Literal-only programs keep their packed static signature representation.
-pub(super) fn dynamic_signatures(
-    wasm_ir: &wasm_ir::Program,
-    reachability: &super::reachability::Reachability,
-) -> bool {
-    wasm_ir.expressions().any(|expression| {
-        reachability.contains_expression(expression.id)
-            && matches!(&expression.kind, wasm_ir::ExpressionKind::Call { target, .. }
-                if super::resolved_intrinsic(target) == Some(IntrinsicId::SignatureFromBytes))
-    })
 }

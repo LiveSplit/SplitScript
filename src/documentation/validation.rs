@@ -369,10 +369,15 @@ mod tests {
     fn rendered_reference_snapshot_is_stable() {
         let reference = DocumentationReference::default();
         let snapshot = reference_snapshot(&reference);
-        assert_eq!(
-            (snapshot.page_count, snapshot.fingerprint),
-            (574, 3_488_168_167_094_681_170)
-        );
+        let expected: (usize, u64) = serde_json::from_str(
+            &std::fs::read_to_string(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/tests/fixtures/reference-snapshot.json"
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        assert_eq!((snapshot.page_count, snapshot.fingerprint), expected);
     }
 
     #[derive(Debug)]

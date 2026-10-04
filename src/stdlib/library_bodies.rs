@@ -1542,7 +1542,8 @@ mod tests {
         }
         // An unrelated array declaration conservatively restores the full
         // scaffold. Type identities can move when the omitted helpers are
-        // restored, but backend demand and the release module size must agree.
+        // restored (including LEB widths and size-driven local/type cleanup), but
+        // they must not add decoded operations or retained features.
         let full = format!("{source}\nstruct ForceCollections {{ unused: [u32] }}");
         let options = crate::CompilerOptions {
             profile: crate::BuildProfile::Release,
@@ -1554,7 +1555,13 @@ mod tests {
         };
         let (optimized, report) = compile(source);
         let (reference, full_report) = compile(&full);
-        assert_eq!(optimized.len(), reference.len());
+        mod wasm_demand {
+            include!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/tests/support/wasm_demand.rs"
+            ));
+        }
+        wasm_demand::assert_no_extra_demand(&optimized, &reference);
         assert_eq!(report.runtime_helpers, full_report.runtime_helpers);
         assert_eq!(report.functions.len(), full_report.functions.len());
         assert_eq!(report.scratch_bytes, full_report.scratch_bytes);

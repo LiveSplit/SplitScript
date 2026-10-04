@@ -1465,7 +1465,7 @@ native scene discovery. [`UnityScenes.active`](method@UnityScenes.active),
 measured 32-bit and 64-bit Windows layouts from Unity 5.6.0 onward, selected by
 player patch, and ASR's existing unmeasured Linux/macOS x64 fallback. Older
 Windows games may hold the engine in their main executable.
-`persistent()` returns `UnityScene?!`: successful `None` on Unity 5.6.0–5.6.1,
+[`persistent()`] returns `UnityScene?!`: successful [`None`] on Unity 5.6.0–5.6.1,
 `Some(scene)` on later layouts, and an error on failed reads. Access its fields
 after unwrapping the optional value. Each scene snapshot copies the native address,
 signed build index, asset path, and name. This is intentionally a snapshot
@@ -1505,7 +1505,7 @@ state Unity ["game.exe"] {
 The automatic [`Unity`] selector chooses a supported backend from the loaded
 modules. Select `Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())` or `Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())` after the
 [`state`] keyword only when the target's exact metadata layout is known and
-automatic detection is inappropriate. `MonoProfile.unity2021_2_0f1WindowsMonoBdwgcX64()` describes a measured
+automatic detection is inappropriate. [`MonoProfile.unity2021_2_0f1WindowsMonoBdwgcX64()`] describes a measured
 64-bit Windows BDWGC layout. For Linux x86-64 use
 `Unity.monoLinux(MonoProfile.unity2021_2_20f1LinuxMonoBdwgcX64())`, and for macOS
 Intel/ARM64 use `Unity.monoMac(MonoProfile.unity6000_5_10f1MacosMonoBdwgc())`.

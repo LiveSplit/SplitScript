@@ -1,6 +1,6 @@
 # ASR follow-up: October 2026 porting plan
 
-Status: steps 0–5 completed on 2026-10-04; step 6 (final verification) remains.
+Status: steps 0–6 completed on 2026-10-04. The planned ASR follow-up is finished.
 This is a finite follow-up to the [completed Unity migration](UNITY_FINISH.md),
 not a reopening of its optimization work.
 
@@ -537,3 +537,51 @@ and hashes are frozen in `target/asr-followup/05-signatures/`.
 
 There is no required scanner speed experiment left. Only step 6's final
 cross-feature verification remains.
+
+## Completion: step 6 — final verification
+
+The implementation is complete through ASR `ce7a966`. No required feature or
+verification row remains. Optional scanner speed experiments and general
+compiler optimization remain outside this work.
+
+Final checks passed:
+
+- All 1,450 native tests: 589 library, 700 compiler, 108 syntax, 29 standard-library
+  loader, 19 CLI, one language-server and four verification-tool tests. Three
+  opt-in measurement tests remain ignored by the normal suite.
+- All 226 registered runtime scenarios, covering 185 unique Wasm artifacts,
+  plus the Debug/Release diagnostic contrast. Each artifact was validated.
+  Private managed-layout and instruction-decoder probes also pass in the
+  library suite.
+- IL2CPP, Mono and scene importer checks against the pinned checkout. The
+  supplemental storage check verified 16 PDBs, 176 ASR layout facts, 32 class
+  member relationships and all 16 value-type bits.
+- All 43 size fixtures and Lunistice base/DLC behavior. Every fixture is unchanged
+  from the reviewed step-5b baseline.
+- Generated documentation validation, the reference graph/snapshot, editor
+  type checks and 45 editor contract tests, formatting and release Clippy with
+  warnings denied.
+
+Verification exposed stale expectations rather than missing runtime features:
+the Mono parser fixture still expected an enum path; IL2CPP scratch assertions
+still included the removed 24-byte signature; reference documentation needed
+updated links and its new snapshot. Unused-declaration tests now compare opcode
+and constant histograms, data, retained helpers and resources, and reject added
+types/locals instead of requiring equal encoded file lengths. Renumbered GC
+indices can cross LEB width boundaries and change size-based cleanup decisions.
+In Lunistice, the variant containing an unused declaration actually removes one
+unused local and type, with identical opcode/constant histograms and data.
+No size allowance or production optimizer change was introduced.
+
+Final artifacts, source, size report, base/DLC results and hashes are frozen in
+`target/asr-followup/06-final/`. Lunistice is **33,022 bytes** with its explicit
+profile and **104,942 bytes** with automatic selection. Both have identical
+executable sections to step 5b; only compiler revision metadata differs. The
+source is unchanged. This checkpoint has not been tested in-game by the user;
+no game was launched during final verification. Platform/profile coverage is
+fixture-based, not a claim of native game testing on every supported platform.
+
+All jobs were serialized through `scripts/run_limited.py`. Native builds stayed
+under 3,072 MiB; test/compiler/runtime jobs stayed under 768 MiB. The full runtime
+matrix peaked at 671.8 MiB, and the final native rerun at 636.5 MiB. No resource
+limit was raised and no cleanup or optimization project was added.
