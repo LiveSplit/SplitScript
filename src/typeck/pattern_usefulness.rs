@@ -762,15 +762,38 @@ impl Checker {
                 continue;
             };
             specialized_candidate.extend_from_slice(tail);
-            let specialized = self.specialize_array_matrix(matrix, length);
-            let mut specialized_types = vec![element_type; length];
+            let mut specialized = self.specialize_array_matrix(matrix, length);
+            // An unconstrained array payload (for example Some(_) for
+            // [u8; 256]?) does not need one recursive call per element.
+            // All elements have the same type and independent wildcards, so
+            // check one representative and repeat its witness afterward.
+            let unconstrained = length > 1
+                && specialized_candidate[..length]
+                    .iter()
+                    .all(PatternCoverage::is_irrefutable)
+                && specialized
+                    .iter()
+                    .all(|row| row[..length].iter().all(PatternCoverage::is_irrefutable));
+            let width = if unconstrained {
+                specialized_candidate.drain(1..length);
+                for row in &mut specialized {
+                    row.drain(1..length);
+                }
+                1
+            } else {
+                length
+            };
+            let mut specialized_types = vec![element_type; width];
             specialized_types.extend_from_slice(remaining_types);
             if let Some(mut witness) = self.useful_pattern_witness(
                 &specialized,
                 &specialized_candidate,
                 &specialized_types,
             ) {
-                let tail = witness.split_off(length);
+                let tail = witness.split_off(width);
+                if unconstrained {
+                    witness.resize(length, witness[0].clone());
+                }
                 let mut result = vec![PatternCoverage::Array {
                     prefix: witness,
                     rest: false,

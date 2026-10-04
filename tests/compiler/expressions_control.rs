@@ -2255,6 +2255,38 @@ fn irrefutable_fixed_array_patterns_are_exhaustive() {
 }
 
 #[test]
+fn large_unconstrained_array_payload_patterns_do_not_exhaust_the_stack() {
+    let source = r#"
+        state "game.exe" {}
+
+        fn present(values: [u8; 4096]?) -> bool {
+            return match values {
+                Some(_) => true,
+                None => false,
+            }
+        }
+
+        fn nested(values: [[bool; 64]; 64]?) -> bool {
+            return match values {
+                None => false,
+                Some(_) => true,
+            }
+        }
+
+        fn constrained(values: [bool; 2]) -> bool {
+            return match values {
+                [true, _] => true,
+                [_, true] => true,
+                [false, false] => false,
+            }
+        }
+    "#;
+
+    splitscript::check(splitscript::parse(source).unwrap())
+        .expect("wildcard payloads need no recursion proportional to array length");
+}
+
+#[test]
 fn one_array_pattern_cannot_bind_the_same_name_twice() {
     let diagnostics = splitscript::compile(
         r#"
