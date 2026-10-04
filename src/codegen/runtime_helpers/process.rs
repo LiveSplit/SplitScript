@@ -15,7 +15,7 @@ use super::super::memory_plan::{AbiReadScratch, ScratchRegion};
 use super::super::{GcLayout, Type, emit_result_error, emit_result_success, memarg};
 pub(super) fn compile_scan_process_range(abi: &Abi, scan: ScratchRegion) -> Function {
     let scan_start = scan.start();
-    let mut function = Function::new([(2, ValType::I64), (5, ValType::I32)]);
+    let mut function = Function::new([(2, ValType::I64), (7, ValType::I32)]);
     let process = 0;
     let address = 1;
     let size = 2;
@@ -29,6 +29,8 @@ pub(super) fn compile_scan_process_range(abi: &Abi, scan: ScratchRegion) -> Func
     let index = 10;
     let pattern_index = 11;
     let matched = 12;
+    let step = 13;
+    let readable = 14;
 
     function
         .instruction(&Instruction::Block(BlockType::Empty))
@@ -61,41 +63,88 @@ pub(super) fn compile_scan_process_range(abi: &Abi, scan: ScratchRegion) -> Func
         .instruction(&Instruction::I32Add)
         .instruction(&Instruction::End)
         .instruction(&Instruction::LocalSet(chunk))
-        .instruction(&Instruction::LocalGet(process))
+        .instruction(&Instruction::I32Const(4096))
+        .instruction(&Instruction::LocalSet(step));
+    let read_chunk = |function: &mut Function| {
+        function
+            .instruction(&Instruction::LocalGet(process))
+            .instruction(&Instruction::LocalGet(address))
+            .instruction(&Instruction::LocalGet(offset))
+            .instruction(&Instruction::I64Add)
+            .instruction(&Instruction::I32Const(scan_start))
+            .instruction(&Instruction::LocalGet(chunk))
+            .instruction(&Instruction::Call(abi.function(AbiImportId::ProcessRead)))
+            .instruction(&Instruction::LocalSet(readable));
+    };
+    read_chunk(&mut function);
+    function
+        .instruction(&Instruction::LocalGet(readable))
+        .instruction(&Instruction::I32Eqz)
+        .instruction(&Instruction::If(BlockType::Empty))
+        // A failed unaligned read may touch three pages. First isolate the
+        // current page's candidates, retaining overlap into the next page.
+        .instruction(&Instruction::I32Const(4096))
         .instruction(&Instruction::LocalGet(address))
         .instruction(&Instruction::LocalGet(offset))
         .instruction(&Instruction::I64Add)
-        .instruction(&Instruction::I32Const(scan_start))
+        .instruction(&Instruction::I32WrapI64)
+        .instruction(&Instruction::I32Const(4095))
+        .instruction(&Instruction::I32And)
+        .instruction(&Instruction::I32Sub)
+        .instruction(&Instruction::LocalSet(step))
+        .instruction(&Instruction::LocalGet(step))
+        .instruction(&Instruction::LocalGet(len))
+        .instruction(&Instruction::I32Add)
+        .instruction(&Instruction::I32Const(1))
+        .instruction(&Instruction::I32Sub)
         .instruction(&Instruction::LocalGet(chunk))
-        .instruction(&Instruction::Call(abi.function(AbiImportId::ProcessRead)))
+        .instruction(&Instruction::I32LtU)
+        .instruction(&Instruction::If(BlockType::Empty))
+        .instruction(&Instruction::LocalGet(step))
+        .instruction(&Instruction::LocalGet(len))
+        .instruction(&Instruction::I32Add)
+        .instruction(&Instruction::I32Const(1))
+        .instruction(&Instruction::I32Sub)
+        .instruction(&Instruction::LocalSet(chunk))
+        .instruction(&Instruction::End);
+    read_chunk(&mut function);
+    function
+        .instruction(&Instruction::LocalGet(readable))
         .instruction(&Instruction::I32Eqz)
         .instruction(&Instruction::If(BlockType::Empty))
+        // If the overlap is unreadable, still inspect complete candidates
+        // within the current page. Never inspect scratch from a failed read.
+        .instruction(&Instruction::LocalGet(step))
+        .instruction(&Instruction::LocalGet(chunk))
+        .instruction(&Instruction::I32LtU)
+        .instruction(&Instruction::If(BlockType::Empty))
+        .instruction(&Instruction::LocalGet(step))
+        .instruction(&Instruction::LocalSet(chunk))
+        .instruction(&Instruction::End);
+    read_chunk(&mut function);
+    function
+        .instruction(&Instruction::End)
+        .instruction(&Instruction::End)
+        .instruction(&Instruction::LocalGet(readable))
+        .instruction(&Instruction::I32Eqz)
+        .instruction(&Instruction::LocalGet(chunk))
+        .instruction(&Instruction::LocalGet(len))
+        .instruction(&Instruction::I32LtU)
+        .instruction(&Instruction::I32Or)
+        .instruction(&Instruction::If(BlockType::Empty))
         .instruction(&Instruction::LocalGet(offset))
-        .instruction(&Instruction::I64Const(4096))
+        .instruction(&Instruction::LocalGet(step))
+        .instruction(&Instruction::I64ExtendI32U)
         .instruction(&Instruction::I64Add)
         .instruction(&Instruction::LocalSet(offset))
         .instruction(&Instruction::Br(1))
         .instruction(&Instruction::End)
-        // candidates = min(remaining - len + 1, 4096)
-        .instruction(&Instruction::LocalGet(remaining))
+        // Both the bulk and page-fallback chunks have at most 4096 candidates.
+        .instruction(&Instruction::LocalGet(chunk))
         .instruction(&Instruction::LocalGet(len))
-        .instruction(&Instruction::I64ExtendI32U)
-        .instruction(&Instruction::I64Sub)
-        .instruction(&Instruction::I64Const(1))
-        .instruction(&Instruction::I64Add)
-        .instruction(&Instruction::I64Const(4096))
-        .instruction(&Instruction::I64LeU)
-        .instruction(&Instruction::If(BlockType::Result(ValType::I32)))
-        .instruction(&Instruction::LocalGet(remaining))
-        .instruction(&Instruction::LocalGet(len))
-        .instruction(&Instruction::I64ExtendI32U)
-        .instruction(&Instruction::I64Sub)
-        .instruction(&Instruction::I64Const(1))
-        .instruction(&Instruction::I64Add)
-        .instruction(&Instruction::I32WrapI64)
-        .instruction(&Instruction::Else)
-        .instruction(&Instruction::I32Const(4096))
-        .instruction(&Instruction::End)
+        .instruction(&Instruction::I32Sub)
+        .instruction(&Instruction::I32Const(1))
+        .instruction(&Instruction::I32Add)
         .instruction(&Instruction::LocalSet(candidates))
         .instruction(&Instruction::I32Const(0))
         .instruction(&Instruction::LocalSet(index))
@@ -161,7 +210,8 @@ pub(super) fn compile_scan_process_range(abi: &Abi, scan: ScratchRegion) -> Func
         .instruction(&Instruction::End)
         .instruction(&Instruction::End)
         .instruction(&Instruction::LocalGet(offset))
-        .instruction(&Instruction::I64Const(4096))
+        .instruction(&Instruction::LocalGet(step))
+        .instruction(&Instruction::I64ExtendI32U)
         .instruction(&Instruction::I64Add)
         .instruction(&Instruction::LocalSet(offset))
         .instruction(&Instruction::Br(0))

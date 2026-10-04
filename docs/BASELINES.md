@@ -3117,3 +3117,41 @@ The source, Wasm, reports and hashes are frozen in
 the user in-game. Lunistice does not exercise native scenes; scene validation
 uses independent synthetic memory fixtures. No game was launched by the agent,
 and no native Linux/macOS game validation is claimed.
+
+
+## ASR follow-up step 5a: scanner page isolation (2026-10-04)
+
+Same Release pipeline/toolchain, working tree based on `5c44001`. This completes
+the page-failure slice of scanner parity; dynamic masks and slice matching are
+still pending. The reviewed report is `tests/baselines/unity.json` (40 fixtures).
+
+| Fixture | Step 4 | Step 5a | Change |
+| --- | ---: | ---: | ---: |
+| Lunistice, explicit profile | 33,022 | 33,022 | 0 |
+| Lunistice, automatic selection | 104,790 | 104,876 | +86 |
+| Native scenes | 28,407 | 28,493 | +86 |
+| Signature scans, same-source control | 3,666 | 3,752 | +86 |
+
+Twenty pre-existing scanner-free fixtures are unchanged. Seventeen scanner users
+add 86 bytes; explicit Linux/macOS Mono add 85 after inlining. Each increase is
+entirely in the scanner function body, or the async poll that contains its
+inlined body. Function/type counts, retained/inlined helper lists, source
+fingerprints, data, scratch, read capacity and initial pages all remain identical.
+The added instructions isolate failed overlapping reads at page boundaries so a
+neighboring unreadable page cannot hide valid candidates. The healthy read path
+still uses 4 KiB candidate blocks; no larger buffer or speed tuning was added.
+
+The new scanner control includes 1-, 2-, 3-, 4- and 255-byte patterns, waiting
+and finite scans, and dynamic selection between literals. It has 4,352 scratch
+bytes, 16-byte typed ABI read capacity and two initial memory pages. The 786-case
+independent oracle matrix passes in Debug and Release, with poisoned scratch on
+failed reads, partial pages, unaligned starts, boundary crossings, gaps, nibble
+and full wildcards, bounds, retry, exhaustion and cooperative cancellation.
+Existing process-scan/scan-any and all 150 scene cases also pass in both profiles.
+The combined runtime job peaked at 103.0 MiB under the 768 MiB guard. Formatting
+and Lunistice base/DLC fixtures pass; the native build peaked at 1,553.5 MiB.
+
+Artifacts, unchanged Lunistice source, reports and hashes are frozen in
+`target/asr-followup/05-scanner-pages/`. Explicit Lunistice differs from step 4
+only in its compiler-revision metadata. This checkpoint awaits user game testing;
+no game was launched by the agent.

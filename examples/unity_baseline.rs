@@ -53,6 +53,10 @@ fn fixtures() -> BTreeMap<String, String> {
     );
     BTreeMap::from([
         (
+            "signature-scans".into(),
+            include_str!("../tests/signature_boundaries.split").into(),
+        ),
+        (
             "unity-scenes".into(),
             include_str!("../tests/unity_scenes_size.split").into(),
         ),

@@ -1,6 +1,6 @@
 # ASR follow-up: October 2026 porting plan
 
-Status: steps 0–4 completed on 2026-10-04; steps 5–6 remain.
+Status: steps 0–4 completed on 2026-10-04. Step 5 is in progress; step 6 remains.
 This is a finite follow-up to the [completed Unity migration](UNITY_FINISH.md),
 not a reopening of its optimization work.
 
@@ -463,3 +463,36 @@ measurement was 12,419 bytes. Final measurements are recorded in `BASELINES.md`.
 
 After this step, only scanner parity (step 5) and final verification (step 6)
 remain. No optimizer work was added.
+
+
+## Checkpoint: step 5a — scanner page-failure isolation
+
+The first scanner slice reproduces and fixes a missed match beside an unreadable
+page. SplitScript previously discarded all 4 KiB of candidate starts when an
+overlapping host read failed. It now retries the current page plus its overlap,
+then the page alone if needed, and advances to the next page boundary. The first
+retry preserves a readable boundary crossing when an unaligned bulk read touches
+a third, unreadable page. Failed reads never feed the matcher.
+
+The normal successful-read path keeps its existing window size and scratch.
+The async callers retain the 512 KiB candidate budget, mandatory yield, finite
+exhaustion, waiting retries and cancellation. This is a correctness change, not
+optional scanner tuning; no SIMD, larger buffer or anchor table was added.
+
+`tests/signature_boundaries_runtime.mjs` compares results with an independent
+byte-by-byte oracle across short and unaligned ranges, gaps, 1–255-byte patterns,
+nibble/full wildcards and range-exterior decoys. Failed host reads poison the
+scratch buffer. Long-range, retry and cancellation cases check cooperative work.
+All 786 oracle/runtime cases pass in Debug and Release, as do the existing
+process scan and scan-any scenarios and 150 scene cases per profile. Lunistice
+base/DLC fixtures pass. Release Lunistice remains 33,022 bytes; automatic
+selection adds 86 bytes (104,876 total). Scanner users add 85–86 code bytes with
+no scratch/page/helper growth; scanner-free fixtures remain unchanged. The
+reviewed report now has 40 fixtures, including the scanner control. Artifacts
+and hashes are frozen in `target/asr-followup/05-scanner-pages/`; this new
+checkpoint has not yet been confirmed by the user in-game.
+
+Step 5 is not complete: owned arbitrary-mask construction and `findIn` over
+already-read arrays still need implementation and demand/ownership tests. The
+remaining upstream boundary review includes the end of the address space. Step 6
+will then run final verification; optional speed work does not extend this list.

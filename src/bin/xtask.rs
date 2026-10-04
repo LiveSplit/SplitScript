@@ -46,6 +46,20 @@ const COMPILE_FIXTURES: &[CompileFixture] = &[
 
 const RUNTIME_FIXTURES: &[RuntimeFixture] = &[
     RuntimeFixture {
+        source: "tests/signature_boundaries.split",
+        output: "signature_boundaries_debug.wasm",
+        profile: "debug",
+        harness: "tests/signature_boundaries_runtime.mjs",
+        extra_arguments: &[],
+    },
+    RuntimeFixture {
+        source: "tests/signature_boundaries.split",
+        output: "signature_boundaries_release.wasm",
+        profile: "release",
+        harness: "tests/signature_boundaries_runtime.mjs",
+        extra_arguments: &[],
+    },
+    RuntimeFixture {
         source: "tests/unity_scenes.split",
         output: "unity_scenes_debug.wasm",
         profile: "debug",
