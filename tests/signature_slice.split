@@ -1,0 +1,6 @@
+state "game.exe" {}
+onAttach {
+    setVariable("literal", `{sig"A? ?? 0B".findIn([0xa1, 0, 0x0b], 0) else 99}`)
+    setVariable("overlap", `{sig"01 01".findIn([1, 1, 1], 1) else 99}`)
+    setVariable("pastEnd", `{sig"AA".findIn([0xaa], 0xffffffff) else 99}`)
+}

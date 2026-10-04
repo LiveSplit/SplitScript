@@ -3155,3 +3155,54 @@ Artifacts, unchanged Lunistice source, reports and hashes are frozen in
 `target/asr-followup/05-scanner-pages/`. Explicit Lunistice differs from step 4
 only in its compiler-revision metadata. This checkpoint awaits user game testing;
 no game was launched by the agent.
+
+
+## ASR follow-up step 5b: dynamic signatures and address bounds (2026-10-04)
+
+Same Release pipeline/toolchain, working tree based on `db6749b`. The reviewed
+report has 43 fixtures, adding literal array search, owned-mask values and
+all dynamic process-scan entry points.
+
+| Fixture | Step 5a | Step 5b | Change |
+| --- | ---: | ---: | ---: |
+| Lunistice, explicit profile | 33,022 | 33,022 | 0 |
+| Lunistice, automatic selection | 104,876 | 104,942 | +66 |
+| Native scenes | 28,493 | 28,515 | +22 |
+| Literal signature scans | 3,752 | 3,796 | +44 |
+| Literal array search | new | 1,672 | — |
+| Owned masks and array search | new | 3,166 | — |
+| All dynamic process-scan APIs | new | 8,021 | — |
+
+Twenty existing scanner-free fixtures remain unchanged. Fifteen add 22 bytes,
+one adds 44 and four add 66. Each addition is a 22-byte address-space bound check
+in a reachable async scan poll; no data, type/function count or resource metric
+changes. None retains dynamic construction or staging. Automatic Lunistice uses
+three such polls; explicit Lunistice uses none. Unused dynamic APIs therefore
+add no Wasm cost to these existing scripts. No optimizer or output-pipeline
+change was made.
+
+The dynamic signature representation is selected only when construction is
+reachable. It owns private GC byte storage rather than pointers into source
+arrays, scratch or a permanent linear-memory handle table. A process-scan poll
+copies the selected pattern to a companion buffer that coexists with the scan
+read buffer. Even a program containing no signature literal reserves room for
+255 bytes plus masks. The dynamic scan fixture has 4,862 scratch bytes (4,350
+scan bytes, alignment and 510 pattern bytes), 16-byte typed read capacity and
+two initial pages. Both array-search fixtures have zero scratch and one initial
+page; they retain no process scanner or staging helper.
+
+Debug and Release pass 47 dynamic process cases, 100 independent slice-oracle
+cases, 13 value/literal assertions, an interleaved two-scan race and all 786
+previous boundary cases. The new checks cover arbitrary bits, normalization,
+invalid lengths, input ownership, all scan APIs, late results, retries,
+cancellation, and truncation at the end of the address space. The combined
+runtime job peaked at 113.3 MiB under the 768 MiB guard. Lunistice base/DLC
+fixtures pass. Twelve focused compiler/catalog/helper/scratch checks pass, including exact
+output equality with an unreachable constructor. Existing process-scan/scan-any
+and all 150 scene cases pass in both profiles. Formatting passes. Native test
+compilation peaked at 2,018.3 MiB under the 3,072 MiB guard.
+
+Artifacts, source, reports and hashes are frozen in
+`target/asr-followup/05-signatures/`. Explicit Lunistice source is unchanged and
+its Wasm differs from step 5a only in compiler-revision metadata. This new
+checkpoint awaits user game testing. No game was launched by the agent.

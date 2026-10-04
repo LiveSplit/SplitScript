@@ -125,6 +125,8 @@ pub(super) const DESCRIPTORS: &[RuntimeHelperDescriptor] = &[
     helper!(StringTrimAsciiWhitespace, (StringValue) -> (StringValue), deps [StringSlice], imports [], build_string_trim_ascii_whitespace),
     helper!(StringIsBlank, (StringValue) -> (I32), deps [StringInspect], imports [], build_string_is_blank),
     helper!(StringPad, (StringValue, I32, I32, I32) -> (StringValue), deps [], imports [], build_string_pad),
+    helper!(SignatureFromBytes, (U8Array) -> (Standard(StdlibTypeId::Signature)), deps [], imports [], build_signature_from_bytes),
+    helper!(PrepareSignature, (Standard(StdlibTypeId::Signature)) -> (I64), deps [], imports [], build_prepare_signature, scratch [SignaturePattern]),
     helper!(ScanProcessRange, (I64, I64, I64, I32, I32, I32) -> (I64), deps [], imports [ProcessRead], build_scan_process_range, scratch [Scan]),
     helper!(ScanAlignedPointerRange, (I64, I64, I64, I64, I32) -> (I64), deps [], imports [ProcessRead], build_scan_aligned_pointer_range, scratch [Scan]),
     helper!(ReadRelative32, (I64, I64) -> (I64), deps [], imports [ProcessRead], build_read_relative32),

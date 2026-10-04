@@ -25,6 +25,7 @@ pub(super) enum ScratchRole {
     SettingsLength,
     SettingsString,
     Scan,
+    SignaturePattern,
     CString,
     NativeUtf8,
     FloatParseDigits,
@@ -151,6 +152,7 @@ pub(super) struct RuntimeScratch {
     pub settings_length: ScratchRegion,
     pub settings_string: ScratchRegion,
     pub scan: ScratchRegion,
+    pub signature_pattern: ScratchRegion,
     pub c_string: ScratchRegion,
     pub native_utf8: ScratchRegion,
     /// Significant decimal digits used by the allocation-free, correctly
@@ -224,7 +226,11 @@ impl LinearMemoryLayout {
             .max(float_format)
             .max(utf16_input);
         let bank_1_start = align_up(u64::from(bank_0_capacity), 8);
-        let bank_1_capacity = utf16_output.max(settings_length).max(float_temp);
+        let signature_pattern = capacity(ScratchRole::SignaturePattern, 510);
+        let bank_1_capacity = utf16_output
+            .max(settings_length)
+            .max(float_temp)
+            .max(signature_pattern);
         let scratch_end = bank_1_start
             .checked_add(u64::from(bank_1_capacity))
             .expect("runtime scratch must fit wasm32");
@@ -277,6 +283,11 @@ impl LinearMemoryLayout {
                 i32::try_from(scan_capacity)
                     .expect("signature scan scratch must fit wasm32 signed arithmetic"),
             ),
+            signature_pattern: ScratchRegion::new(
+                ScratchAliasClass::Companion,
+                bank_1_start,
+                signature_pattern as i32,
+            ),
             c_string: ScratchRegion::new(ScratchAliasClass::Primary, 0, c_string as i32),
             native_utf8: ScratchRegion::new(ScratchAliasClass::Primary, 0, native_utf8 as i32),
             float_parse_digits: ScratchRegion::new(
@@ -314,6 +325,7 @@ impl LinearMemoryLayout {
         }
         for region in [
             scratch.settings_length,
+            scratch.signature_pattern,
             scratch.utf16_output,
             scratch.float_parse_temp,
         ] {

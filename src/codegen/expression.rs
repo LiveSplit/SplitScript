@@ -3487,9 +3487,21 @@ fn compile_expr_unconverted(
                 ));
         }
         wasm_ir::ExpressionKind::Signature(signature) => {
-            let entry = context.signatures.get(signature);
-            let packed = u64::from(entry.needle) | (u64::from(entry.len) << 32);
-            function.instruction(&Instruction::I64Const(packed as i64));
+            if context.gc.dynamic_signatures {
+                let (needle, mask) = crate::signature::parse_signature(signature).unwrap();
+                let length = needle.len() + mask.len();
+                for byte in needle.into_iter().chain(mask) {
+                    function.instruction(&Instruction::I32Const(i32::from(byte)));
+                }
+                function.instruction(&Instruction::ArrayNewFixed {
+                    array_type_index: context.gc.standard_index(StdlibTypeId::Signature),
+                    array_size: length as u32,
+                });
+            } else {
+                let entry = context.signatures.get(signature);
+                let packed = u64::from(entry.needle) | (u64::from(entry.len) << 32);
+                function.instruction(&Instruction::I64Const(packed as i64));
+            }
         }
         wasm_ir::ExpressionKind::Array(elements) => {
             let Type::Array(array_id) = ty else {
@@ -5131,6 +5143,44 @@ fn compile_expr_unconverted(
                 compile_receiver(function, target, context);
                 compile_expr(function, args[0], context);
                 function.instruction(&Instruction::I64Add);
+            }
+            IntrinsicId::SignatureFromBytes => {
+                compile_expr(function, args[0], context);
+                function.instruction(&Instruction::Call(
+                    context
+                        .runtime_helpers
+                        .function(RuntimeHelperId::SignatureFromBytes),
+                ));
+            }
+            IntrinsicId::SignatureLength => {
+                compile_receiver(function, target, context);
+                if context.gc.dynamic_signatures {
+                    function
+                        .instruction(&Instruction::ArrayLen)
+                        .instruction(&Instruction::I32Const(1))
+                        .instruction(&Instruction::I32ShrU);
+                } else {
+                    function
+                        .instruction(&Instruction::I64Const(32))
+                        .instruction(&Instruction::I64ShrU)
+                        .instruction(&Instruction::I32WrapI64);
+                }
+            }
+            IntrinsicId::SignatureByte => {
+                compile_receiver(function, target, context);
+                if !context.gc.dynamic_signatures {
+                    function.instruction(&Instruction::I32WrapI64);
+                }
+                compile_expr(function, args[0], context);
+                if context.gc.dynamic_signatures {
+                    function.instruction(&Instruction::ArrayGetU(
+                        context.gc.standard_index(StdlibTypeId::Signature),
+                    ));
+                } else {
+                    function
+                        .instruction(&Instruction::I32Add)
+                        .instruction(&Instruction::I32Load8U(memarg()));
+                }
             }
             IntrinsicId::ArrayPush => {
                 let receiver_type = compile_receiver(function, target, context);

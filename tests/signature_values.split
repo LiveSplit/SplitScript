@@ -1,0 +1,31 @@
+state "game.exe" {}
+
+onAttach {
+    let needle: [u8] = [0xbf, 0x12, 0x03]
+    let mask: [u8] = [0xe0, 0xff, 0x01]
+    let signature = Signature.masked(needle, mask) else return
+    needle[0] = 0
+    mask[1] = 0
+    needle.clear()
+    mask.push(0)
+    await nextTick()
+    setVariable("masked", `{signature.findIn([0, 0xa1, 0x12, 0x01], 0) else 99}`)
+    setVariable("absent", `{signature.findIn([0xbf, 0x13, 0x03], 0) else 99}`)
+    setVariable("literal", `{sig"A? ?? 0B".findIn([0xa1, 0, 0x0b], 0) else 99}`)
+    setVariable("empty", `{sig"AA".findIn([], 0) else 99}`)
+    setVariable("pastEnd", `{sig"AA".findIn([0xaa], 0xffffffff) else 99}`)
+    let haystack: [u8] = [1, 1, 1]
+    let overlapping = Signature.masked([1, 1], [255, 255]) else return
+    let first = overlapping.findIn(haystack, 0) else 99
+    setVariable("overlap", `{first}:{overlapping.findIn(haystack, first + 1) else 99}:{overlapping.findIn(haystack, 2) else 99}`)
+    setVariable("haystack", `{haystack[0]}:{haystack[1]}:{haystack[2]}`)
+    setVariable("invalidEmpty", `{rejects([], [])}`)
+    setVariable("invalidLengths", `{rejects([1], [1, 2])}`)
+    let huge: [u8] = []
+    for _index in 0..<256 { huge.push(0) }
+    setVariable("invalidLong", `{rejects(huge, huge)}`)
+}
+
+fn rejects(needle: [u8], mask: [u8]) -> bool {
+    return match Signature.masked(needle, mask) { Ok(_) => false, Err(_) => true }
+}

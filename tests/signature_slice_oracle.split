@@ -1,0 +1,25 @@
+state "game.exe" {}
+onAttach {
+    let length = process.read<u32>(0x100) else 0
+    let size = process.read<u32>(0x104) else 0
+    let start = process.read<u32>(0x108) else 0
+    let needle: [u8] = []
+    let mask: [u8] = []
+    let bytes: [u8] = []
+    for index in 0..<length {
+        needle.push(process.read<u8>((0x200 as address).add(index as u64)) else 0)
+        mask.push(process.read<u8>((0x400 as address).add(index as u64)) else 0)
+    }
+    for index in 0..<size {
+        bytes.push(process.read<u8>((0x1000 as address).add(index as u64)) else 0)
+    }
+    let signature = Signature.masked(needle, mask) else return
+    let positions: [String] = []
+    let cursor = start
+    loop {
+        let found = signature.findIn(bytes, cursor) else break
+        positions.push(`{found}`)
+        cursor = found + 1
+    }
+    setVariable("matches", String.join(positions, ","))
+}

@@ -802,6 +802,39 @@ fn emit_range_scan_exhausted(function: &mut Function, context: &ExprContext<'_>,
     }
 }
 
+/// Truncate a range at the last target address before advancing a scan cursor.
+fn emit_scan_size_limit(function: &mut Function, size: u32, address: impl Fn(&mut Function)) {
+    address(function);
+    function
+        .instruction(&Instruction::I64Eqz)
+        .instruction(&Instruction::If(BlockType::Empty))
+        .instruction(&Instruction::Else)
+        .instruction(&Instruction::LocalGet(size))
+        .instruction(&Instruction::I64Const(0));
+    address(function);
+    function
+        .instruction(&Instruction::I64Sub)
+        .instruction(&Instruction::I64GtU)
+        .instruction(&Instruction::If(BlockType::Empty))
+        .instruction(&Instruction::I64Const(0));
+    address(function);
+    function
+        .instruction(&Instruction::I64Sub)
+        .instruction(&Instruction::LocalSet(size))
+        .instruction(&Instruction::End)
+        .instruction(&Instruction::End);
+}
+
+fn emit_prepare_signature(function: &mut Function, context: &ExprContext<'_>) {
+    if context.gc.dynamic_signatures {
+        function.instruction(&Instruction::Call(
+            context
+                .runtime_helpers
+                .function(RuntimeHelperId::PrepareSignature),
+        ));
+    }
+}
+
 fn emit_signature_length_i64(function: &mut Function, signature: u32) {
     function
         .instruction(&Instruction::LocalGet(signature))
@@ -854,6 +887,10 @@ fn emit_cooperative_range_scan(
     let remaining = scratch[2];
     let matched = scratch[3];
     let signature = scratch[4];
+
+    emit_scan_size_limit(function, remaining, |function| {
+        function.instruction(&Instruction::LocalGet(address));
+    });
 
     // Deliver a match saved by the previous poll without doing more scanning
     // work. A scan that inspects memory always yields once, so several awaited
@@ -1072,7 +1109,11 @@ fn emit_cooperative_process_scan(
         .instruction(&Instruction::Call(
             abi.function(AbiImportId::ProcessGetMemoryRangeSize),
         ))
-        .instruction(&Instruction::LocalSet(remaining))
+        .instruction(&Instruction::LocalSet(remaining));
+    emit_scan_size_limit(function, remaining, |function| {
+        function.instruction(&Instruction::LocalGet(address));
+    });
+    function
         .instruction(&Instruction::LocalGet(address))
         .instruction(&Instruction::I64Eqz)
         .instruction(&Instruction::LocalGet(offset))
@@ -1213,8 +1254,9 @@ fn emit_cooperative_module_scan_any(
         .instruction(&Instruction::I32WrapI64)
         .instruction(&Instruction::ArrayGet(
             context.gc.index(Type::ArrayStorage(signature_storage)),
-        ))
-        .instruction(&Instruction::LocalSet(signature));
+        ));
+    emit_prepare_signature(function, context);
+    function.instruction(&Instruction::LocalSet(signature));
 
     compile_receiver(function, target, context);
     function
@@ -1222,7 +1264,18 @@ fn emit_cooperative_module_scan_any(
             struct_type_index: context.gc.standard_index(StdlibTypeId::Module),
             field_index: context.gc.standard_field_index(StdlibFieldId::ModuleSize),
         })
-        .instruction(&Instruction::LocalTee(remaining))
+        .instruction(&Instruction::LocalSet(remaining));
+    emit_scan_size_limit(function, remaining, |function| {
+        compile_receiver(function, target, context);
+        function.instruction(&Instruction::StructGet {
+            struct_type_index: context.gc.standard_index(StdlibTypeId::Module),
+            field_index: context
+                .gc
+                .standard_field_index(StdlibFieldId::ModuleAddress),
+        });
+    });
+    function
+        .instruction(&Instruction::LocalGet(remaining))
         .instruction(&Instruction::LocalGet(offset))
         .instruction(&Instruction::I64LeU)
         .instruction(&Instruction::If(BlockType::Empty));
@@ -1574,8 +1627,9 @@ fn emit_cooperative_process_scan_any(
         .instruction(&Instruction::I32WrapI64)
         .instruction(&Instruction::ArrayGet(
             context.gc.index(Type::ArrayStorage(signature_storage)),
-        ))
-        .instruction(&Instruction::LocalSet(signature));
+        ));
+    emit_prepare_signature(function, context);
+    function.instruction(&Instruction::LocalSet(signature));
 
     compile_receiver(function, target, context);
     function
@@ -1638,7 +1692,11 @@ fn emit_cooperative_process_scan_any(
         .instruction(&Instruction::Call(
             abi.function(AbiImportId::ProcessGetMemoryRangeSize),
         ))
-        .instruction(&Instruction::LocalSet(remaining))
+        .instruction(&Instruction::LocalSet(remaining));
+    emit_scan_size_limit(function, remaining, |function| {
+        function.instruction(&Instruction::LocalGet(address));
+    });
+    function
         .instruction(&Instruction::LocalGet(address))
         .instruction(&Instruction::I64Eqz)
         .instruction(&Instruction::LocalGet(offset))
@@ -2293,6 +2351,7 @@ fn compile_suspension_poll(
             compile_expr(function, args[1], context);
             function.instruction(&Instruction::LocalSet(scratch[2]));
             compile_expr(function, args[2], context);
+            emit_prepare_signature(function, context);
             function.instruction(&Instruction::LocalSet(scratch[4]));
             emit_cooperative_range_scan(function, target, scratch, false, None, false, context);
             if let Some((field, _)) = layout.field(destination) {
@@ -2311,6 +2370,7 @@ fn compile_suspension_poll(
             compile_expr(function, args[1], context);
             function.instruction(&Instruction::LocalSet(scratch[2]));
             compile_expr(function, args[2], context);
+            emit_prepare_signature(function, context);
             function.instruction(&Instruction::LocalSet(scratch[4]));
             emit_cooperative_range_scan(function, target, scratch, false, None, true, context);
             if let Some((field, Type::Option(option))) = layout.field(destination) {
@@ -2352,6 +2412,7 @@ fn compile_suspension_poll(
                 })
                 .instruction(&Instruction::LocalSet(scratch[2]));
             compile_expr(function, args[0], context);
+            emit_prepare_signature(function, context);
             function.instruction(&Instruction::LocalSet(scratch[4]));
             compile_expr(function, args[1], context);
             function.instruction(&Instruction::LocalSet(scratch[5]));
@@ -2378,6 +2439,7 @@ fn compile_suspension_poll(
         }
         Some(IntrinsicId::ProcessScanMemory) => {
             compile_expr(function, args[0], context);
+            emit_prepare_signature(function, context);
             function.instruction(&Instruction::LocalSet(scratch[6]));
             emit_cooperative_process_scan(function, target, scratch, abi, context);
             if let Some((field, _)) = layout.field(destination) {
@@ -2461,6 +2523,7 @@ fn compile_suspension_poll(
                 })
                 .instruction(&Instruction::LocalSet(scratch[2]));
             compile_expr(function, args[0], context);
+            emit_prepare_signature(function, context);
             function.instruction(&Instruction::LocalSet(scratch[4]));
             emit_cooperative_range_scan(function, target, scratch, true, None, false, context);
             if let Some((field, _)) = layout.field(destination) {

@@ -6001,7 +6001,7 @@ intrinsic type File {
 
 /// Stores a compiled process-memory signature.
 ///
-/// Signature values are created by signature literals and consumed by scanning operations.
+/// Signature literals and masked arrays create patterns for process scans or byte-array searches.
 ///
 /// # Example
 ///
@@ -6011,9 +6011,79 @@ intrinsic type File {
 /// let executable = await process.mainModule()
 /// let markerAddress = await executable.scan(sig"48 8B ?? 89")
 /// ```
-@representation(scalar, i64)
+@representation(gcArray, u8, mutable, nullable)
 @valueUsage(structField, enumPayload, localVariable, globalVariable)
-intrinsic type Signature {}
+intrinsic type Signature {
+    @intrinsic(SignatureFromBytes)
+    private static fn fromBytes(bytes: [u8]) -> Signature;
+
+    @intrinsic(SignatureLength)
+    private fn length() -> u32;
+
+    @intrinsic(SignatureByte)
+    private fn byte(index: u32) -> u8;
+
+    /// Creates an owned pattern with arbitrary matching bits.
+    ///
+    /// Arrays must have the same length, between 1 and 255 bytes. Bits outside
+    /// the mask are cleared. Later changes to either input do not change the pattern.
+    ///
+    /// # Example
+    ///
+    /// Match the high three bits and an exact second byte
+    ///
+    /// ```splitscript
+    /// let signature = Signature.masked([0xbf, 0x12], [0xe0, 0xff])?
+    /// ```
+    static fn masked(
+        /// Pattern bytes; bits outside the mask are ignored.
+        needle: [u8],
+        /// Bits required to match in each byte.
+        mask: [u8],
+    ) -> Signature! {
+        let length = needle.length()
+        if length == 0 || length > 255 || mask.length() != length {
+            throw "Signature arrays must have equal lengths between 1 and 255"
+        }
+        let bytes: [u8] = []
+        for index in 0..<length { bytes.push(needle[index] & mask[index]) }
+        for value in mask { bytes.push(value) }
+        return Signature.fromBytes(bytes)
+    }
+
+    /// Finds the first complete match at or after a byte offset.
+    ///
+    /// Returns None when no match fits. Searching again from the previous
+    /// match plus one includes overlapping matches. The input array is unchanged.
+    ///
+    /// # Example
+    ///
+    /// Search bytes already read from memory
+    ///
+    /// ```splitscript
+    /// let position = sig"A? ?? 0B".findIn([0xa1, 0x00, 0x0b], 0)
+    /// ```
+    fn findIn(
+        /// Bytes to search without reading process memory.
+        bytes: [u8],
+        /// First candidate offset, including this position.
+        start: u32,
+    ) -> u32? {
+        let length = self.length()
+        if start > bytes.length() || length > bytes.length() - start { return None }
+        let last = bytes.length() - length
+        let at = start
+        loop {
+            let index: u32 = 0
+            while index < length && (bytes[at + index] & self.byte(length + index)) == self.byte(index) {
+                index += 1
+            }
+            if index == length { return Some(at) }
+            if at == last { return None }
+            at += 1
+        }
+    }
+}
 
 /// Identifies a signature selected by a multi-pattern memory scan.
 ///

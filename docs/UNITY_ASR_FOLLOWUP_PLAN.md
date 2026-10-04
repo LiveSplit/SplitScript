@@ -1,6 +1,6 @@
 # ASR follow-up: October 2026 porting plan
 
-Status: steps 0–4 completed on 2026-10-04. Step 5 is in progress; step 6 remains.
+Status: steps 0–5 completed on 2026-10-04; step 6 (final verification) remains.
 This is a finite follow-up to the [completed Unity migration](UNITY_FINISH.md),
 not a reopening of its optimization work.
 
@@ -496,3 +496,44 @@ Step 5 is not complete: owned arbitrary-mask construction and `findIn` over
 already-read arrays still need implementation and demand/ownership tests. The
 remaining upstream boundary review includes the end of the address space. Step 6
 will then run final verification; optional speed work does not extend this list.
+
+
+## Checkpoint: step 5b — owned masks, array search and address bounds
+
+Added `Signature.masked(needle: [u8], mask: [u8]) -> Signature!` with equal,
+nonempty 1–255-byte bounds and normalization of wildcard bits. Its storage is
+copied and GC-owned, so input mutation, suspension and concurrent scans cannot
+change the pattern. Added `signature.findIn(bytes: [u8], start: u32) -> u32?`,
+including overlapping matches by resuming at the preceding match plus one.
+The public methods are ordinary library code over three private representation
+primitives; no new literal syntax was introduced.
+
+Programs with no reachable constructor keep the prior packed static
+representation. Programs constructing signatures use private GC byte storage
+for all signature values, including literals and arrays of signatures. Process
+scans restage the selected pattern into a 510-byte companion buffer each poll;
+their 255-byte maximum informs scratch planning even with no signature literals.
+Only dynamic process scans retain this helper/buffer. Array-only searches need
+neither it nor the process scanner. No unbounded linear-memory allocation or
+permanent table of signature handles was introduced.
+
+All scan entry points now truncate ranges at the end of the 64-bit address
+space before advancing their cooperative cursors. This preserves valid matches
+in the final bytes and prevents wrapping into low memory on subsequent polls.
+
+Runtime validation passes in Debug and Release: 47 dynamic scan scenarios cover
+all seven APIs, arbitrary masks, lengths 1/3/17/255, absence, retry, cancellation,
+long scans and address-space-end behavior. A 100-case independent slice oracle,
+13 value/literal assertions, concurrent scans and the existing 786-case boundary
+matrix pass too. Input mutations and GC ownership across suspension are exercised.
+Twelve focused compiler, catalog, helper-registry and scratch-layout checks pass,
+including byte-identical output when dynamic construction is unreachable.
+Existing process-scan/scan-any and all 150 scene cases pass in both profiles.
+Formatting and Lunistice base/DLC fixtures pass. The reviewed 43-fixture report
+retains all previous resources; address bounds add 22 bytes per scan poll, with
+no dynamic-signature cost in existing programs. Lunistice remains 33,022 bytes
+explicit and 104,942 automatic (+66). Details are in `BASELINES.md`; artifacts
+and hashes are frozen in `target/asr-followup/05-signatures/`.
+
+There is no required scanner speed experiment left. Only step 6's final
+cross-feature verification remains.

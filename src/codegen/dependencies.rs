@@ -536,6 +536,11 @@ impl BackendDependencies {
             dependencies.require(RuntimeHelperId::DetectProcessPointerSize);
             dependencies.require_import(AbiImportId::ProcessGetModuleAddress);
         }
+        if dependencies.uses_helper(RuntimeHelperId::SignatureFromBytes)
+            && dependencies.uses_helper(RuntimeHelperId::ScanProcessRange)
+        {
+            dependencies.require(RuntimeHelperId::PrepareSignature);
+        }
         dependencies
     }
 
@@ -670,7 +675,11 @@ impl BackendDependencies {
     ) -> super::memory_plan::ScratchRequirements {
         use super::memory_plan::{ScratchRequirements, ScratchRole};
         let mut requirements = ScratchRequirements {
-            maximum_signature_len,
+            maximum_signature_len: if self.uses_helper(RuntimeHelperId::PrepareSignature) {
+                255
+            } else {
+                maximum_signature_len
+            },
             read_padding: u32::from(self.uses_helper(RuntimeHelperId::GenesisReadMemory)) * 2,
             roles: self
                 .helpers()
@@ -887,4 +896,16 @@ mod tests {
         assert!(dependencies.uses_helper(RuntimeHelperId::Utf8StringFromMemory));
         assert!(dependencies.uses_helper(RuntimeHelperId::StringFromMemory));
     }
+}
+
+/// Literal-only programs keep their packed static signature representation.
+pub(super) fn dynamic_signatures(
+    wasm_ir: &wasm_ir::Program,
+    reachability: &super::reachability::Reachability,
+) -> bool {
+    wasm_ir.expressions().any(|expression| {
+        reachability.contains_expression(expression.id)
+            && matches!(&expression.kind, wasm_ir::ExpressionKind::Call { target, .. }
+                if super::resolved_intrinsic(target) == Some(IntrinsicId::SignatureFromBytes))
+    })
 }

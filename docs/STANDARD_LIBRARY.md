@@ -290,22 +290,37 @@ The reusable ASR surface is grouped by responsibility:
   glob/MIME filters, and typed current/previous tick snapshots.
 - Process attachment to an ordered list of executable names, GC `Module`
   values containing base and size, and managed attachment-lifetime cancellation.
-- Compile-time parsed `sig"..."` literals and overlapping page-based module
-  scanning, including full-byte and nibble wildcards.
+- Compile-time parsed `sig"..."` literals, owned arbitrary-bit masks through
+  `Signature.masked`, and `Signature.findIn` for already-read byte arrays.
+  Process scans isolate unreadable pages and stop at the address-space boundary.
 - Typed synchronous and retrying reads for fixed-width primitives and naturally
   laid-out readable structs, non-null address discovery, 64-bit pointer
   traversal, RIP-relative decoding, and arbitrary-range scans.
 - [`nextTick`] as a host-independent one-update suspension integrated with the
   implicit async action state machine and attachment-lifetime cancellation. The
   language-level `retry expression` form polls arbitrary `T!` expressions;
-  race combinators remain planned on the same foundation.
-- Unity IL2CPP module/image/class/field/static-instance discovery, versioned
-  layouts, generated typed bindings, and managed-string decoding.
-- Unity Mono assembly/image/class/inherited-field/static-table discovery for
-  modern 64-bit Windows V2 and V3 metadata layouts.
+  `future.race` and timeout combinators share that foundation.
+- Unity IL2CPP module/image/class/field/static-instance discovery, measured
+  profiles, generated typed bindings, and managed-string decoding.
+- Unity Mono assembly/image/class/inherited-field/static-table discovery using
+  measured Windows, Linux and macOS profiles.
 - Watchers with current/old pairs and change predicates.
 - Timer state and controls, custom runtime variables, tick-rate control, and
   saturating duration conversion.
+
+`Signature.masked(needle, mask)` returns `Signature!`. Both arrays must contain
+1–255 bytes and have equal lengths. The signature owns a copy and clears bits
+outside the mask, so later input mutations do not change it. Dynamic and literal
+signatures work with every existing scan operation and survive suspension.
+
+`signature.findIn(bytes, start)` returns the first matching `u32` offset or
+`None`. It includes `start`, requires a complete match inside the array, and
+returns `None` for an out-of-range start. Resume at the previous match plus one
+to include overlapping matches. This operation does not read process memory.
+
+Literal-only programs retain their compact static patterns. Reachable dynamic
+construction uses GC-owned bytes, staged afresh for each process-scan poll;
+unused constructors and array-only searches add no scanner staging buffer.
 
 These APIs are implemented as ordinary typed standard-library facilities where
 possible. Compiler lowering is reserved for representation primitives, host

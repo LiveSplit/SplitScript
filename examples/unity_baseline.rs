@@ -53,6 +53,18 @@ fn fixtures() -> BTreeMap<String, String> {
     );
     BTreeMap::from([
         (
+            "signature-values".into(),
+            include_str!("../tests/signature_values.split").into(),
+        ),
+        (
+            "signature-slice".into(),
+            include_str!("../tests/signature_slice.split").into(),
+        ),
+        (
+            "signature-dynamic-scans".into(),
+            include_str!("../tests/signature_dynamic_scan.split").into(),
+        ),
+        (
             "signature-scans".into(),
             include_str!("../tests/signature_boundaries.split").into(),
         ),

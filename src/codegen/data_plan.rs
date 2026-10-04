@@ -216,12 +216,15 @@ impl StaticData {
                 strings.intern(name);
             }
         }
+        let dynamic_signatures = super::dependencies::dynamic_signatures(wasm_ir, reachability);
         let mut signatures = SignaturePool::new();
         for expression in wasm_ir.expressions() {
             if !reachability.contains_expression(expression.id) {
                 continue;
             }
-            if let wasm_ir::ExpressionKind::Signature(signature) = &expression.kind {
+            if !dynamic_signatures
+                && let wasm_ir::ExpressionKind::Signature(signature) = &expression.kind
+            {
                 signatures.intern(signature);
             }
         }

@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "compiler": "0.1.0 (5c44001d1887)",
+  "compiler": "0.1.0 (db6749b29b39)",
   "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)",
   "node": "v24.14.0",
   "compiler_build": "optimized",
@@ -9,7 +9,7 @@
   "fixtures": {
     "elf-build-id": {
       "source_fingerprint": "ead9b1584fa2fad0",
-      "compile_micros": 79482,
+      "compile_micros": 78015,
       "module_bytes": 5050,
       "sections": {
         "10:code": 3679,
@@ -76,7 +76,7 @@
     },
     "elf-export": {
       "source_fingerprint": "5834cad14b38fb57",
-      "compile_micros": 53661,
+      "compile_micros": 56707,
       "module_bytes": 9514,
       "sections": {
         "10:code": 7571,
@@ -159,7 +159,7 @@
     },
     "il2cpp-array": {
       "source_fingerprint": "3ee94be44abd3faf",
-      "compile_micros": 239017,
+      "compile_micros": 231177,
       "module_bytes": 31920,
       "sections": {
         "10:code": 28379,
@@ -590,10 +590,10 @@
     },
     "il2cpp-auto-profile": {
       "source_fingerprint": "37fd82bc7487fe96",
-      "compile_micros": 506297,
-      "module_bytes": 95023,
+      "compile_micros": 498213,
+      "module_bytes": 95089,
       "sections": {
-        "10:code": 85997,
+        "10:code": 86063,
         "11:data": 3931,
         "12:data-count": 3,
         "1:type": 4347,
@@ -622,9 +622,9 @@
         "110:__splitscript_stdlib_UnityIl2CppWalkFind::poll": 2113,
         "111:__splitscript_stdlib_UnityIl2CppWalkFinishBranch": 112,
         "112:__splitscript_stdlib_UnityIl2CppWalkStep": 6006,
-        "113:__splitscript::future::expr13282::poll": 285,
-        "114:__splitscript::future::expr13327::poll": 306,
-        "115:__splitscript::future::expr13607::poll": 306,
+        "113:__splitscript::future::expr13282::poll": 307,
+        "114:__splitscript::future::expr13327::poll": 328,
+        "115:__splitscript::future::expr13607::poll": 328,
         "116:_start": 23,
         "117:update": 16698,
         "118:__splitscript::closure::expr4250": 15,
@@ -1363,7 +1363,7 @@
     },
     "il2cpp-inline-array": {
       "source_fingerprint": "5653a494b17301fb",
-      "compile_micros": 299126,
+      "compile_micros": 188310,
       "module_bytes": 24760,
       "sections": {
         "10:code": 21679,
@@ -1672,7 +1672,7 @@
     },
     "il2cpp-instances": {
       "source_fingerprint": "98556415d2d0696f",
-      "compile_micros": 240616,
+      "compile_micros": 133400,
       "module_bytes": 20349,
       "sections": {
         "10:code": 17938,
@@ -1905,7 +1905,7 @@
     },
     "il2cpp-list": {
       "source_fingerprint": "2ca6487a1194a7c9",
-      "compile_micros": 418005,
+      "compile_micros": 247211,
       "module_bytes": 35776,
       "sections": {
         "10:code": 31952,
@@ -2401,7 +2401,7 @@
     },
     "il2cpp-map": {
       "source_fingerprint": "0d1fbf7d64c05d55",
-      "compile_micros": 544193,
+      "compile_micros": 318002,
       "module_bytes": 44924,
       "sections": {
         "10:code": 40288,
@@ -3055,7 +3055,7 @@
     },
     "il2cpp-nested-array": {
       "source_fingerprint": "062bda084bba14cf",
-      "compile_micros": 429431,
+      "compile_micros": 235189,
       "module_bytes": 33013,
       "sections": {
         "10:code": 29373,
@@ -3497,7 +3497,7 @@
     },
     "il2cpp-scalar": {
       "source_fingerprint": "32c518b0863f057a",
-      "compile_micros": 305425,
+      "compile_micros": 166259,
       "module_bytes": 24356,
       "sections": {
         "10:code": 21364,
@@ -3765,7 +3765,7 @@
     },
     "il2cpp-set": {
       "source_fingerprint": "3949883dedf08912",
-      "compile_micros": 535026,
+      "compile_micros": 314091,
       "module_bytes": 44879,
       "sections": {
         "10:code": 40288,
@@ -4417,7 +4417,7 @@
     },
     "il2cpp-string": {
       "source_fingerprint": "779fca4cf594fe79",
-      "compile_micros": 283318,
+      "compile_micros": 171860,
       "module_bytes": 25134,
       "sections": {
         "10:code": 22132,
@@ -4689,7 +4689,7 @@
     },
     "il2cpp-unused-string": {
       "source_fingerprint": "162ffd8ebf2d875a",
-      "compile_micros": 284966,
+      "compile_micros": 166602,
       "module_bytes": 24356,
       "sections": {
         "10:code": 21364,
@@ -4957,7 +4957,7 @@
     },
     "il2cpp-x86-profile": {
       "source_fingerprint": "b4dc685538188129",
-      "compile_micros": 298315,
+      "compile_micros": 258559,
       "module_bytes": 24535,
       "sections": {
         "10:code": 21530,
@@ -5228,7 +5228,7 @@
     },
     "local-map": {
       "source_fingerprint": "f2f2aeaf86f8d4ff",
-      "compile_micros": 40738,
+      "compile_micros": 30525,
       "module_bytes": 4052,
       "sections": {
         "10:code": 3337,
@@ -5353,7 +5353,7 @@
     },
     "local-set": {
       "source_fingerprint": "b288825dd79bff60",
-      "compile_micros": 19758,
+      "compile_micros": 16956,
       "module_bytes": 2713,
       "sections": {
         "10:code": 2081,
@@ -5454,7 +5454,7 @@
     },
     "lunistice": {
       "source_fingerprint": "3d65f5aae763fe48",
-      "compile_micros": 376779,
+      "compile_micros": 386031,
       "module_bytes": 33022,
       "sections": {
         "10:code": 28642,
@@ -5828,10 +5828,10 @@
     },
     "lunistice-auto": {
       "source_fingerprint": "4a11e3dc8fb25579",
-      "compile_micros": 1067736,
-      "module_bytes": 104876,
+      "compile_micros": 1076428,
+      "module_bytes": 104942,
       "sections": {
-        "10:code": 94456,
+        "10:code": 94522,
         "11:data": 4572,
         "12:data-count": 3,
         "1:type": 4831,
@@ -5881,9 +5881,9 @@
         "132:__splitscript_stdlib_UnityIl2CppWalkFind::poll": 2121,
         "133:__splitscript_stdlib_UnityIl2CppWalkFinishBranch": 112,
         "134:__splitscript_stdlib_UnityIl2CppWalkStep": 6033,
-        "135:__splitscript::future::expr14285::poll": 285,
-        "136:__splitscript::future::expr14330::poll": 306,
-        "137:__splitscript::future::expr14610::poll": 306,
+        "135:__splitscript::future::expr14285::poll": 307,
+        "136:__splitscript::future::expr14330::poll": 328,
+        "137:__splitscript::future::expr14610::poll": 328,
         "138:_start": 23,
         "139:update": 20163,
         "140:__splitscript::closure::expr4708": 15,
@@ -6703,7 +6703,7 @@
     },
     "mach-export": {
       "source_fingerprint": "6a46f83e542b1a52",
-      "compile_micros": 89880,
+      "compile_micros": 73851,
       "module_bytes": 8568,
       "sections": {
         "10:code": 6526,
@@ -6783,7 +6783,7 @@
     },
     "mach-uuid": {
       "source_fingerprint": "5106d448d3c16584",
-      "compile_micros": 17711,
+      "compile_micros": 17668,
       "module_bytes": 2928,
       "sections": {
         "10:code": 1897,
@@ -6844,10 +6844,10 @@
     },
     "mono-array": {
       "source_fingerprint": "1762e03a5c0d9306",
-      "compile_micros": 330389,
-      "module_bytes": 29521,
+      "compile_micros": 310373,
+      "module_bytes": 29543,
       "sections": {
-        "10:code": 26238,
+        "10:code": 26260,
         "11:data": 1067,
         "12:data-count": 3,
         "1:type": 1693,
@@ -6888,7 +6888,7 @@
         "33:__splitscript_stdlib_UnityCollectionTypesChargeWork": 48,
         "34:__splitscript_stdlib_UnityCollectionTypesKind": 131,
         "35:__splitscript_stdlib_UnityArrayLayoutValidate": 165,
-        "36:__splitscript::future::expr9563::poll": 598,
+        "36:__splitscript::future::expr9563::poll": 620,
         "37:_start": 22,
         "38:update": 15566,
         "39:__splitscript::closure::expr4020": 40,
@@ -7142,10 +7142,10 @@
     },
     "mono-inherited-static": {
       "source_fingerprint": "f668c7bc5cea7f0d",
-      "compile_micros": 230488,
-      "module_bytes": 26173,
+      "compile_micros": 249665,
+      "module_bytes": 26195,
       "sections": {
-        "10:code": 23033,
+        "10:code": 23055,
         "11:data": 1066,
         "12:data-count": 3,
         "1:type": 1552,
@@ -7184,7 +7184,7 @@
         "31:__splitscript_stdlib_MonoModulePointerBytes": 39,
         "32:__splitscript_stdlib_MonoClassFieldAny::init": 27,
         "33:__splitscript_stdlib_MonoClassFieldAny::poll": 1956,
-        "34:__splitscript::future::expr3492::poll": 598,
+        "34:__splitscript::future::expr3492::poll": 620,
         "35:_start": 23,
         "36:update": 12485,
         "37:__splitscript::closure::expr2303": 417,
@@ -7399,10 +7399,10 @@
     },
     "mono-inline-array": {
       "source_fingerprint": "eb32f00fed1b2c5a",
-      "compile_micros": 255146,
-      "module_bytes": 24724,
+      "compile_micros": 281473,
+      "module_bytes": 24746,
       "sections": {
-        "10:code": 21710,
+        "10:code": 21732,
         "11:data": 1067,
         "12:data-count": 3,
         "1:type": 1439,
@@ -7436,7 +7436,7 @@
         "26:__splitscript_stdlib_MonoModuleDiscoverWithLayout::poll": 3050,
         "27:__splitscript_stdlib_MonoModuleReadPointer": 220,
         "28:__splitscript_stdlib_MonoModulePointerBytes": 39,
-        "29:__splitscript::future::expr9563::poll": 598,
+        "29:__splitscript::future::expr9563::poll": 620,
         "30:_start": 22,
         "31:update": 13998,
         "32:__splitscript::closure::expr4499": 417,
@@ -7627,10 +7627,10 @@
     },
     "mono-instances": {
       "source_fingerprint": "15f1a274834982ed",
-      "compile_micros": 186659,
-      "module_bytes": 20057,
+      "compile_micros": 166781,
+      "module_bytes": 20079,
       "sections": {
-        "10:code": 17688,
+        "10:code": 17710,
         "11:data": 630,
         "12:data-count": 3,
         "1:type": 1100,
@@ -7663,7 +7663,7 @@
         "27:__splitscript_stdlib_MonoModuleDiscoverWithLayout::poll": 3045,
         "28:__splitscript_stdlib_MonoModuleReadPointer": 220,
         "29:__splitscript_stdlib_MonoModulePointerBytes": 39,
-        "30:__splitscript::future::expr3316::poll": 598,
+        "30:__splitscript::future::expr3316::poll": 620,
         "31:_start": 26,
         "32:update": 11626,
         "33:__splitscript::closure::expr2309": 15
@@ -7813,10 +7813,10 @@
     },
     "mono-linux-explicit": {
       "source_fingerprint": "886cd5378f0f4164",
-      "compile_micros": 237747,
-      "module_bytes": 27917,
+      "compile_micros": 239001,
+      "module_bytes": 27939,
       "sections": {
-        "10:code": 24629,
+        "10:code": 24651,
         "11:data": 1106,
         "12:data-count": 3,
         "1:type": 1665,
@@ -7854,7 +7854,7 @@
         "30:__splitscript_stdlib_MonoModuleScanUnixX64Assemblies::poll": 1179,
         "31:__splitscript_stdlib_MonoModuleReadPointer": 220,
         "32:__splitscript_stdlib_MonoModulePointerBytes": 39,
-        "33:__splitscript::future::expr4412::poll": 555,
+        "33:__splitscript::future::expr4412::poll": 577,
         "34:_start": 23,
         "35:update": 13324,
         "36:__splitscript::closure::expr2920": 417,
@@ -8049,10 +8049,10 @@
     },
     "mono-list": {
       "source_fingerprint": "0e12dd0bfc372b64",
-      "compile_micros": 342841,
-      "module_bytes": 33444,
+      "compile_micros": 360265,
+      "module_bytes": 33466,
       "sections": {
-        "10:code": 29909,
+        "10:code": 29931,
         "11:data": 1110,
         "12:data-count": 3,
         "1:type": 1865,
@@ -8100,7 +8100,7 @@
         "40:__splitscript_stdlib_UnityCollectionTypesKind": 131,
         "41:__splitscript_stdlib_UnityCollectionTypesArrayLayout": 1139,
         "42:__splitscript_stdlib_UnityArrayLayoutValidate": 165,
-        "43:__splitscript::future::expr9563::poll": 599,
+        "43:__splitscript::future::expr9563::poll": 621,
         "44:_start": 22,
         "45:update": 16840,
         "46:__splitscript::closure::expr4020": 41,
@@ -8410,10 +8410,10 @@
     },
     "mono-mac-explicit": {
       "source_fingerprint": "f0c60dd55bbb1dd7",
-      "compile_micros": 289547,
-      "module_bytes": 28082,
+      "compile_micros": 268438,
+      "module_bytes": 28104,
       "sections": {
-        "10:code": 24786,
+        "10:code": 24808,
         "11:data": 1210,
         "12:data-count": 3,
         "1:type": 1574,
@@ -8446,7 +8446,7 @@
         "25:__splitscript_stdlib_MonoModuleMacAssemblies::poll": 6429,
         "26:__splitscript_stdlib_MonoModuleReadPointer": 220,
         "27:__splitscript_stdlib_MonoModulePointerBytes": 39,
-        "28:__splitscript::future::expr4219::poll": 555,
+        "28:__splitscript::future::expr4219::poll": 577,
         "29:_start": 23,
         "30:update": 13830,
         "31:__splitscript::closure::expr2871": 417,
@@ -8629,10 +8629,10 @@
     },
     "mono-map": {
       "source_fingerprint": "97a670f6d81b3148",
-      "compile_micros": 437391,
-      "module_bytes": 43383,
+      "compile_micros": 436871,
+      "module_bytes": 43405,
       "sections": {
-        "10:code": 39000,
+        "10:code": 39022,
         "11:data": 1225,
         "12:data-count": 3,
         "1:type": 2507,
@@ -8703,7 +8703,7 @@
         "63:__splitscript_stdlib_UnityKeyedLayoutValidateTypes": 207,
         "64:__splitscript_stdlib_UnityKeyedLayoutReadSlots": 1565,
         "65:__splitscript_stdlib_UnityKeyedReadVerify": 393,
-        "66:__splitscript::future::expr9563::poll": 619,
+        "66:__splitscript::future::expr9563::poll": 641,
         "67:_start": 22,
         "68:update": 17065,
         "69:__splitscript::closure::expr3814": 41,
@@ -9152,10 +9152,10 @@
     },
     "mono-nested-array": {
       "source_fingerprint": "c0c7525ca80e5c26",
-      "compile_micros": 310202,
-      "module_bytes": 30577,
+      "compile_micros": 319868,
+      "module_bytes": 30599,
       "sections": {
-        "10:code": 27214,
+        "10:code": 27236,
         "11:data": 1067,
         "12:data-count": 3,
         "1:type": 1764,
@@ -9198,7 +9198,7 @@
         "35:__splitscript_stdlib_UnityCollectionTypesChargeWork": 48,
         "36:__splitscript_stdlib_UnityCollectionTypesKind": 131,
         "37:__splitscript_stdlib_UnityArrayLayoutValidate": 165,
-        "38:__splitscript::future::expr9563::poll": 598,
+        "38:__splitscript::future::expr9563::poll": 620,
         "39:_start": 22,
         "40:update": 16355,
         "41:__splitscript::closure::expr4020": 41,
@@ -9461,10 +9461,10 @@
     },
     "mono-old": {
       "source_fingerprint": "9996a5e1c2fec2af",
-      "compile_micros": 252589,
-      "module_bytes": 24690,
+      "compile_micros": 258806,
+      "module_bytes": 24712,
       "sections": {
-        "10:code": 21699,
+        "10:code": 21721,
         "11:data": 1074,
         "12:data-count": 3,
         "1:type": 1404,
@@ -9498,7 +9498,7 @@
         "26:__splitscript_stdlib_MonoModuleDiscoverWithLayout::poll": 3050,
         "27:__splitscript_stdlib_MonoModuleReadPointer": 220,
         "28:__splitscript_stdlib_MonoModulePointerBytes": 39,
-        "29:__splitscript::future::expr3431::poll": 598,
+        "29:__splitscript::future::expr3431::poll": 620,
         "30:_start": 23,
         "31:update": 14048,
         "32:__splitscript::closure::expr2275": 417,
@@ -9681,10 +9681,10 @@
     },
     "mono-profiles-auto": {
       "source_fingerprint": "37fd82bc7487fe96",
-      "compile_micros": 862141,
-      "module_bytes": 95023,
+      "compile_micros": 1094163,
+      "module_bytes": 95089,
       "sections": {
-        "10:code": 85997,
+        "10:code": 86063,
         "11:data": 3931,
         "12:data-count": 3,
         "1:type": 4347,
@@ -9713,9 +9713,9 @@
         "110:__splitscript_stdlib_UnityIl2CppWalkFind::poll": 2113,
         "111:__splitscript_stdlib_UnityIl2CppWalkFinishBranch": 112,
         "112:__splitscript_stdlib_UnityIl2CppWalkStep": 6006,
-        "113:__splitscript::future::expr13282::poll": 285,
-        "114:__splitscript::future::expr13327::poll": 306,
-        "115:__splitscript::future::expr13607::poll": 306,
+        "113:__splitscript::future::expr13282::poll": 307,
+        "114:__splitscript::future::expr13327::poll": 328,
+        "115:__splitscript::future::expr13607::poll": 328,
         "116:_start": 23,
         "117:update": 16698,
         "118:__splitscript::closure::expr4250": 15,
@@ -10454,10 +10454,10 @@
     },
     "mono-scalar": {
       "source_fingerprint": "104088cc7199a657",
-      "compile_micros": 248981,
-      "module_bytes": 24519,
+      "compile_micros": 211730,
+      "module_bytes": 24541,
       "sections": {
-        "10:code": 21541,
+        "10:code": 21563,
         "11:data": 1067,
         "12:data-count": 3,
         "1:type": 1404,
@@ -10491,7 +10491,7 @@
         "26:__splitscript_stdlib_MonoModuleDiscoverWithLayout::poll": 3050,
         "27:__splitscript_stdlib_MonoModuleReadPointer": 220,
         "28:__splitscript_stdlib_MonoModulePointerBytes": 39,
-        "29:__splitscript::future::expr3435::poll": 598,
+        "29:__splitscript::future::expr3435::poll": 620,
         "30:_start": 22,
         "31:update": 13891,
         "32:__splitscript::closure::expr2276": 417,
@@ -10671,10 +10671,10 @@
     },
     "mono-set": {
       "source_fingerprint": "80f8b7615d23abff",
-      "compile_micros": 438210,
-      "module_bytes": 43193,
+      "compile_micros": 462484,
+      "module_bytes": 43215,
       "sections": {
-        "10:code": 38856,
+        "10:code": 38878,
         "11:data": 1209,
         "12:data-count": 3,
         "1:type": 2479,
@@ -10744,7 +10744,7 @@
         "62:__splitscript_stdlib_UnityKeyedLayoutValidateTypes": 207,
         "63:__splitscript_stdlib_UnityKeyedLayoutReadSlots": 1565,
         "64:__splitscript_stdlib_UnityKeyedReadVerify": 393,
-        "65:__splitscript::future::expr9563::poll": 619,
+        "65:__splitscript::future::expr9563::poll": 641,
         "66:_start": 22,
         "67:update": 17703,
         "68:__splitscript::closure::expr3814": 41,
@@ -11192,10 +11192,10 @@
     },
     "mono-string": {
       "source_fingerprint": "c78a6ebd202373d4",
-      "compile_micros": 240872,
-      "module_bytes": 25299,
+      "compile_micros": 218601,
+      "module_bytes": 25321,
       "sections": {
-        "10:code": 22311,
+        "10:code": 22333,
         "11:data": 1067,
         "12:data-count": 3,
         "1:type": 1414,
@@ -11229,7 +11229,7 @@
         "26:__splitscript_stdlib_MonoModuleDiscoverWithLayout::poll": 3050,
         "27:__splitscript_stdlib_MonoModuleReadPointer": 220,
         "28:__splitscript_stdlib_MonoModulePointerBytes": 39,
-        "29:__splitscript::future::expr3435::poll": 598,
+        "29:__splitscript::future::expr3435::poll": 620,
         "30:_start": 22,
         "31:update": 14661,
         "32:__splitscript::closure::expr2276": 417,
@@ -11413,10 +11413,10 @@
     },
     "mono-unused-string": {
       "source_fingerprint": "93518d32bbc56437",
-      "compile_micros": 256425,
-      "module_bytes": 24519,
+      "compile_micros": 218731,
+      "module_bytes": 24541,
       "sections": {
-        "10:code": 21541,
+        "10:code": 21563,
         "11:data": 1067,
         "12:data-count": 3,
         "1:type": 1404,
@@ -11450,7 +11450,7 @@
         "26:__splitscript_stdlib_MonoModuleDiscoverWithLayout::poll": 3050,
         "27:__splitscript_stdlib_MonoModuleReadPointer": 220,
         "28:__splitscript_stdlib_MonoModulePointerBytes": 39,
-        "29:__splitscript::future::expr3441::poll": 598,
+        "29:__splitscript::future::expr3441::poll": 620,
         "30:_start": 22,
         "31:update": 13891,
         "32:__splitscript::closure::expr2276": 417,
@@ -11630,7 +11630,7 @@
     },
     "native": {
       "source_fingerprint": "9733d9cb885f7136",
-      "compile_micros": 2874,
+      "compile_micros": 2792,
       "module_bytes": 531,
       "sections": {
         "10:code": 156,
@@ -11670,7 +11670,7 @@
     },
     "pe-debug-id": {
       "source_fingerprint": "7c84c46d1b10e5e4",
-      "compile_micros": 24373,
+      "compile_micros": 23764,
       "module_bytes": 4447,
       "sections": {
         "10:code": 3168,
@@ -11740,12 +11740,111 @@
         "minimum_memory_pages": 2
       }
     },
+    "signature-dynamic-scans": {
+      "source_fingerprint": "d648b8c81ed7c35e",
+      "compile_micros": 65025,
+      "module_bytes": 8021,
+      "sections": {
+        "10:code": 6804,
+        "11:data": 38,
+        "12:data-count": 3,
+        "1:type": 580,
+        "2:import": 352,
+        "3:function": 12,
+        "5:memory": 5,
+        "6:global": 29,
+        "7:export": 30,
+        "custom:splitscript": 160
+      },
+      "defined_functions": 9,
+      "types": 47,
+      "function_body_bytes": {
+        "12:__splitscript::runtime::TimerSetVariable": 148,
+        "13:__splitscript::runtime::FormatI64": 157,
+        "14:__splitscript::runtime::PrepareSignature": 61,
+        "15:__splitscript::runtime::ScanProcessRange": 303,
+        "16:__splitscript::runtime::JoinStrings": 227,
+        "17:__splitscript::array#0::push": 112,
+        "18:__splitscript::array#0::clear": 40,
+        "19:_start": 26,
+        "20:update": 5712
+      },
+      "emission": {
+        "functions": [
+          [
+            12,
+            "__splitscript::runtime::TimerSetVariable"
+          ],
+          [
+            13,
+            "__splitscript::runtime::FormatI64"
+          ],
+          [
+            14,
+            "__splitscript::runtime::PrepareSignature"
+          ],
+          [
+            15,
+            "__splitscript::runtime::ScanProcessRange"
+          ],
+          [
+            16,
+            "__splitscript::runtime::JoinStrings"
+          ],
+          [
+            17,
+            "__splitscript::array#0::push"
+          ],
+          [
+            18,
+            "__splitscript::array#0::clear"
+          ],
+          [
+            19,
+            "_start"
+          ],
+          [
+            20,
+            "update"
+          ]
+        ],
+        "inlined_functions": [
+          "__splitscript::runtime::SignatureFromBytes",
+          "__splitscript::runtime::ReadRelative32",
+          "__splitscript::runtime::ScanRelative32TargetRange",
+          "__splitscript_stdlib_SignatureMasked",
+          "__splitscript::future::expr559::poll",
+          "__splitscript::future::expr565::poll",
+          "__splitscript::future::expr574::poll",
+          "__splitscript::future::expr584::poll",
+          "__splitscript::future::expr596::poll",
+          "__splitscript::future::expr607::poll",
+          "__splitscript::future::expr620::poll",
+          "onAttach"
+        ],
+        "runtime_helpers": [
+          "TimerSetVariable",
+          "FormatI64",
+          "SignatureFromBytes",
+          "PrepareSignature",
+          "ScanProcessRange",
+          "ReadRelative32",
+          "ScanRelative32TargetRange",
+          "JoinStrings"
+        ],
+        "scratch_bytes": 4862,
+        "abi_read_capacity": 16,
+        "static_data_start": 65536,
+        "static_data_end": 65544,
+        "minimum_memory_pages": 2
+      }
+    },
     "signature-scans": {
       "source_fingerprint": "93d5dd32d0101814",
-      "compile_micros": 22892,
-      "module_bytes": 3752,
+      "compile_micros": 17366,
+      "module_bytes": 3796,
       "sections": {
-        "10:code": 2584,
+        "10:code": 2628,
         "11:data": 565,
         "1:type": 222,
         "2:import": 140,
@@ -11759,7 +11858,7 @@
       "types": 23,
       "function_body_bytes": {
         "10:_start": 26,
-        "11:update": 1708,
+        "11:update": 1752,
         "6:__splitscript::runtime::TimerSetVariable": 148,
         "7:__splitscript::runtime::FormatI64": 157,
         "8:__splitscript::runtime::ScanProcessRange": 303,
@@ -11810,12 +11909,166 @@
         "minimum_memory_pages": 2
       }
     },
+    "signature-slice": {
+      "source_fingerprint": "e2ed094bd756a3b3",
+      "compile_micros": 8318,
+      "module_bytes": 1672,
+      "sections": {
+        "10:code": 1145,
+        "11:data": 56,
+        "12:data-count": 3,
+        "1:type": 107,
+        "2:import": 120,
+        "3:function": 9,
+        "5:memory": 5,
+        "6:global": 29,
+        "7:export": 30,
+        "custom:splitscript": 160
+      },
+      "defined_functions": 6,
+      "types": 18,
+      "function_body_bytes": {
+        "10:update": 394,
+        "5:__splitscript::runtime::TimerSetVariable": 148,
+        "6:__splitscript::runtime::FormatI64": 157,
+        "7:__splitscript::runtime::JoinStrings": 227,
+        "8:__splitscript_stdlib_SignatureFindIn": 178,
+        "9:_start": 26
+      },
+      "emission": {
+        "functions": [
+          [
+            5,
+            "__splitscript::runtime::TimerSetVariable"
+          ],
+          [
+            6,
+            "__splitscript::runtime::FormatI64"
+          ],
+          [
+            7,
+            "__splitscript::runtime::JoinStrings"
+          ],
+          [
+            8,
+            "__splitscript_stdlib_SignatureFindIn"
+          ],
+          [
+            9,
+            "_start"
+          ],
+          [
+            10,
+            "update"
+          ]
+        ],
+        "inlined_functions": [
+          "onAttach"
+        ],
+        "runtime_helpers": [
+          "TimerSetVariable",
+          "FormatI64",
+          "JoinStrings"
+        ],
+        "scratch_bytes": 0,
+        "abi_read_capacity": 0,
+        "static_data_start": 0,
+        "static_data_end": 20,
+        "minimum_memory_pages": 1
+      }
+    },
+    "signature-values": {
+      "source_fingerprint": "7ca0817486463557",
+      "compile_micros": 17451,
+      "module_bytes": 3166,
+      "sections": {
+        "10:code": 2533,
+        "11:data": 94,
+        "12:data-count": 3,
+        "1:type": 172,
+        "2:import": 120,
+        "3:function": 12,
+        "5:memory": 5,
+        "6:global": 29,
+        "7:export": 30,
+        "custom:splitscript": 160
+      },
+      "defined_functions": 9,
+      "types": 26,
+      "function_body_bytes": {
+        "10:__splitscript_stdlib_SignatureMasked": 273,
+        "11:__splitscript_stdlib_SignatureFindIn": 175,
+        "12:_start": 26,
+        "13:update": 1357,
+        "5:__splitscript::runtime::TimerSetVariable": 148,
+        "6:__splitscript::runtime::FormatI64": 157,
+        "7:__splitscript::runtime::JoinStrings": 227,
+        "8:__splitscript::array#0::push": 112,
+        "9:rejects": 39
+      },
+      "emission": {
+        "functions": [
+          [
+            5,
+            "__splitscript::runtime::TimerSetVariable"
+          ],
+          [
+            6,
+            "__splitscript::runtime::FormatI64"
+          ],
+          [
+            7,
+            "__splitscript::runtime::JoinStrings"
+          ],
+          [
+            8,
+            "__splitscript::array#0::push"
+          ],
+          [
+            9,
+            "rejects"
+          ],
+          [
+            10,
+            "__splitscript_stdlib_SignatureMasked"
+          ],
+          [
+            11,
+            "__splitscript_stdlib_SignatureFindIn"
+          ],
+          [
+            12,
+            "_start"
+          ],
+          [
+            13,
+            "update"
+          ]
+        ],
+        "inlined_functions": [
+          "__splitscript::runtime::SignatureFromBytes",
+          "__splitscript::array#0::clear",
+          "onAttach"
+        ],
+        "runtime_helpers": [
+          "TimerSetVariable",
+          "FormatI64",
+          "SignatureFromBytes",
+          "JoinStrings"
+        ],
+        "scratch_bytes": 0,
+        "abi_read_capacity": 0,
+        "static_data_start": 0,
+        "static_data_end": 8,
+        "minimum_memory_pages": 1
+      }
+    },
     "unity-nested-metadata": {
       "source_fingerprint": "02d531da636f05c0",
-      "compile_micros": 871705,
-      "module_bytes": 97141,
+      "compile_micros": 870067,
+      "module_bytes": 97207,
       "sections": {
-        "10:code": 87985,
+        "10:code": 88051,
         "11:data": 3982,
         "12:data-count": 3,
         "1:type": 4415,
@@ -11849,10 +12102,10 @@
         "115:__splitscript_stdlib_UnityIl2CppWalkFind::poll": 2113,
         "116:__splitscript_stdlib_UnityIl2CppWalkFinishBranch": 112,
         "117:__splitscript_stdlib_UnityIl2CppWalkStep": 6006,
-        "118:__splitscript::future::expr13254::poll": 285,
-        "119:__splitscript::future::expr13299::poll": 306,
+        "118:__splitscript::future::expr13254::poll": 307,
+        "119:__splitscript::future::expr13299::poll": 328,
         "11:__splitscript::runtime::StringFind": 138,
-        "120:__splitscript::future::expr13579::poll": 306,
+        "120:__splitscript::future::expr13579::poll": 328,
         "121:_start": 23,
         "122:update": 16710,
         "123:__splitscript::closure::expr4240": 21,
@@ -12615,10 +12868,10 @@
     },
     "unity-scenes": {
       "source_fingerprint": "f14d412a457b8bff",
-      "compile_micros": 355625,
-      "module_bytes": 28493,
+      "compile_micros": 355495,
+      "module_bytes": 28515,
       "sections": {
-        "10:code": 26213,
+        "10:code": 26235,
         "11:data": 974,
         "12:data-count": 3,
         "1:type": 812,
@@ -12649,7 +12902,7 @@
         "24:__splitscript_stdlib_UnityScenesActive": 55,
         "25:__splitscript_stdlib_UnityGameObjectName": 127,
         "26:__splitscript_stdlib_UnitySceneProfileUnixX64": 58,
-        "27:__splitscript::future::expr4664::poll": 598,
+        "27:__splitscript::future::expr4664::poll": 620,
         "28:_start": 23,
         "29:update": 15520,
         "8:__splitscript::runtime::PrintString": 86,

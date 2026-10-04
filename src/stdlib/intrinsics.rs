@@ -8,6 +8,9 @@
 macro_rules! trusted_intrinsics {
     ($consumer:ident) => {
         $consumer! {
+            SignatureFromBytes,
+            SignatureLength,
+            SignatureByte,
             Print,
             TimerSetVariable,
             RuntimeSetTickRate,

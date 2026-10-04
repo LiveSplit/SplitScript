@@ -24,6 +24,7 @@ use super::{
 };
 
 pub(super) struct GcLayout {
+    pub dynamic_signatures: bool,
     pub standard_library: StandardLibrary,
     pub string_literals: super::data_plan::GcStringLiterals,
     standard: HashMap<StdlibTypeId, u32>,
@@ -85,10 +86,12 @@ impl GcLayout {
             async_frames,
             reachability,
         } = inputs;
+        let dynamic_signatures = super::dependencies::dynamic_signatures(wasm_ir, reachability);
         let standard = standard_library
             .all_types()
             .iter()
             .filter(|declaration| reachability.contains_standard_type(declaration.id))
+            .filter(|declaration| declaration.id != StdlibTypeId::Signature || dynamic_signatures)
             .filter(|declaration| {
                 matches!(
                     declaration.representation,
@@ -400,6 +403,7 @@ impl GcLayout {
         }
 
         Self {
+            dynamic_signatures,
             standard_library,
             string_literals: Default::default(),
             standard,
@@ -596,6 +600,7 @@ impl GcLayout {
                 nullable: true,
                 heap_type: HeapType::Concrete(STATE_TYPE),
             }),
+            Type::Standard(StdlibTypeId::Signature) if !self.dynamic_signatures => ValType::I64,
             Type::Standard(standard) => {
                 match self.standard_library.type_decl(standard).representation {
                     RuntimeRepresentation::Scalar { storage } => {

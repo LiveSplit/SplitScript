@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use wasm_encoder::Function;
+use wasm_encoder::{BlockType, Function, Instruction, ValType};
 
 use crate::{
     ast::{Program, ValueId},
@@ -633,4 +633,86 @@ pub(super) fn build_settings_enabled(inputs: &RuntimeHelperInputs<'_>) -> Functi
 
 pub(super) fn build_settings_contains(inputs: &RuntimeHelperInputs<'_>) -> Function {
     settings::compile_settings_contains(inputs.program, inputs.gc)
+}
+
+/// Copies logical source bytes into private GC storage, never retaining a mutable alias.
+pub(super) fn build_signature_from_bytes(inputs: &RuntimeHelperInputs<'_>) -> Function {
+    let (array, storage) = array_layouts(inputs, Type::U8);
+    let signature = inputs
+        .gc
+        .standard_index(crate::stdlib::StdlibTypeId::Signature);
+    let mut f = Function::new([
+        (1, ValType::I32),
+        (
+            1,
+            inputs
+                .gc
+                .val_type(Type::Standard(crate::stdlib::StdlibTypeId::Signature)),
+        ),
+    ]);
+    f.instruction(&Instruction::LocalGet(0))
+        .instruction(&Instruction::StructGet {
+            struct_type_index: array,
+            field_index: super::array_value::LENGTH_FIELD,
+        })
+        .instruction(&Instruction::LocalTee(1))
+        .instruction(&Instruction::ArrayNewDefault(signature))
+        .instruction(&Instruction::LocalTee(2))
+        .instruction(&Instruction::I32Const(0))
+        .instruction(&Instruction::LocalGet(0))
+        .instruction(&Instruction::StructGet {
+            struct_type_index: array,
+            field_index: super::array_value::BACKING_FIELD,
+        })
+        .instruction(&Instruction::I32Const(0))
+        .instruction(&Instruction::LocalGet(1))
+        .instruction(&Instruction::ArrayCopy {
+            array_type_index_dst: signature,
+            array_type_index_src: storage,
+        })
+        .instruction(&Instruction::LocalGet(2))
+        .instruction(&Instruction::End);
+    f
+}
+
+/// Restages an owned signature for this poll. GC storage, not scratch, survives awaits.
+pub(super) fn build_prepare_signature(inputs: &RuntimeHelperInputs<'_>) -> Function {
+    let signature = inputs
+        .gc
+        .standard_index(crate::stdlib::StdlibTypeId::Signature);
+    let at = inputs.memory.scratch().signature_pattern.start();
+    let mut f = Function::new([(2, ValType::I32)]);
+    f.instruction(&Instruction::LocalGet(0))
+        .instruction(&Instruction::ArrayLen)
+        .instruction(&Instruction::LocalSet(2))
+        .instruction(&Instruction::Block(BlockType::Empty))
+        .instruction(&Instruction::Loop(BlockType::Empty))
+        .instruction(&Instruction::LocalGet(1))
+        .instruction(&Instruction::LocalGet(2))
+        .instruction(&Instruction::I32GeU)
+        .instruction(&Instruction::BrIf(1))
+        .instruction(&Instruction::I32Const(at))
+        .instruction(&Instruction::LocalGet(1))
+        .instruction(&Instruction::I32Add)
+        .instruction(&Instruction::LocalGet(0))
+        .instruction(&Instruction::LocalGet(1))
+        .instruction(&Instruction::ArrayGetU(signature))
+        .instruction(&Instruction::I32Store8(super::memarg()))
+        .instruction(&Instruction::LocalGet(1))
+        .instruction(&Instruction::I32Const(1))
+        .instruction(&Instruction::I32Add)
+        .instruction(&Instruction::LocalSet(1))
+        .instruction(&Instruction::Br(0))
+        .instruction(&Instruction::End)
+        .instruction(&Instruction::End)
+        .instruction(&Instruction::I64Const(i64::from(at)))
+        .instruction(&Instruction::LocalGet(2))
+        .instruction(&Instruction::I32Const(1))
+        .instruction(&Instruction::I32ShrU)
+        .instruction(&Instruction::I64ExtendI32U)
+        .instruction(&Instruction::I64Const(32))
+        .instruction(&Instruction::I64Shl)
+        .instruction(&Instruction::I64Or)
+        .instruction(&Instruction::End);
+    f
 }

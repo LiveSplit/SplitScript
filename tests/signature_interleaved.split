@@ -1,0 +1,10 @@
+state "game.exe" {}
+onAttach {
+    let a = Signature.masked([0xa1, 0xb2], [0xff, 0xff]) else return
+    let b = Signature.masked([0xcc], [0xff]) else return
+    let found = await future.race([search(a), search(b)])
+    setVariable("found", `{found}`)
+}
+fn search(signature: Signature) -> async address {
+    return await process.scan(0x10000, 1_200_000, signature)
+}

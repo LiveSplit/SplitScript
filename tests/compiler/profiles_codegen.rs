@@ -1271,6 +1271,71 @@ fn reachable_managed_snapshot_types_have_gc_layouts() {
 }
 
 #[test]
+fn signature_storage_follows_reachable_construction() {
+    let literal = r#"state "game.exe" {} onAttach {
+        print(await process.scanOnce(0x1000, 4096, sig"AA BB"))
+    }"#;
+    let (plain, report) = release_emission(literal);
+    let (unused, _) = release_emission(&format!(
+        "{literal}\nfn unused() -> Signature! {{ return Signature.masked([1], [255]) }}"
+    ));
+    assert_eq!(
+        plain, unused,
+        "unused construction changed literal-only output"
+    );
+    assert!(
+        !report.function_names().any(|name| {
+            name.contains("SignatureFromBytes") || name.contains("PrepareSignature")
+        })
+    );
+
+    let (_, slice) = release_emission(include_str!("../signature_values.split"));
+    assert!(
+        slice
+            .function_names()
+            .any(|name| name.contains("SignatureFromBytes"))
+    );
+    assert!(
+        !slice
+            .function_names()
+            .any(|name| { name.contains("PrepareSignature") || name.contains("ScanProcessRange") })
+    );
+    let (_, scans) = release_emission(include_str!("../signature_dynamic_scan.split"));
+    assert!(
+        scans
+            .function_names()
+            .any(|name| name.contains("PrepareSignature"))
+    );
+}
+
+#[test]
+fn signature_representations_validate_in_both_profiles() {
+    for source in [
+        include_str!("../signature_slice.split"),
+        include_str!("../signature_values.split"),
+        include_str!("../signature_dynamic_scan.split"),
+        include_str!("../signature_interleaved.split"),
+    ] {
+        for profile in [
+            splitscript::BuildProfile::Debug,
+            splitscript::BuildProfile::Release,
+        ] {
+            let wasm = splitscript::compile_with_options(
+                source,
+                splitscript::CompilerOptions {
+                    profile,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            Validator::new_with_features(WasmFeatures::all())
+                .validate_all(&wasm)
+                .unwrap();
+        }
+    }
+}
+
+#[test]
 fn native_scene_readers_follow_provider_context_demand() {
     let (_, managed) = release_emission(include_str!("../il2cpp_profile_explicit_x64.split"));
     assert!(

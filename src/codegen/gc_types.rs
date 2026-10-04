@@ -107,7 +107,9 @@ pub(super) fn encode(inputs: Inputs<'_>) -> EncodedTypes {
         },
     }];
     for declaration in standard_library.all_types() {
-        if !reachability.contains_standard_type(declaration.id) {
+        if !reachability.contains_standard_type(declaration.id)
+            || declaration.id == StdlibTypeId::Signature && !layout.dynamic_signatures
+        {
             continue;
         }
         let inner = match declaration.representation {

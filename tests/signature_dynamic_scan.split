@@ -1,0 +1,41 @@
+state "game.exe" {}
+
+onAttach {
+    let start = (process.read<u64>(0x100) else 0) as address
+    let size = process.read<u64>(0x108) else 0
+    let length = process.read<u32>(0x110) else 0
+    let mode = process.read<u32>(0x114) else 0
+    let needle: [u8] = []
+    let mask: [u8] = []
+    for index in 0..<length {
+        needle.push(process.read<u8>((0x200 as address).add(index as u64)) else 0)
+        mask.push(process.read<u8>((0x400 as address).add(index as u64)) else 0)
+    }
+    let signature = Signature.masked(needle, mask) else return
+    needle.clear()
+    mask.clear()
+    await nextTick()
+    if mode == 0 {
+        let found = await process.scanOnce(start, size, signature)
+        setVariable("found", match found { Some(at) => `{at}`, None => "absent" })
+    } else if mode == 1 {
+        setVariable("found", `{await process.scan(start, size, signature)}`)
+    } else if mode == 2 {
+        let module = await process.module("game.exe")
+        setVariable("found", `{await module.scan(signature)}`)
+    } else if mode == 3 {
+        setVariable("found", `{await process.scanMemory(signature)}`)
+    } else if mode == 4 {
+        let found = await process.scanMemoryAny([signature, signature])
+        setVariable("found", `{found.address}`)
+        setVariable("index", `{found.index}`)
+    } else if mode == 5 {
+        let module = await process.module("game.exe")
+        let found = await module.scanAny([signature, signature])
+        setVariable("found", `{found.address}`)
+        setVariable("index", `{found.index}`)
+    } else {
+        let module = await process.module("game.exe")
+        setVariable("found", `{await module.scanRelative32Target(signature, length as u64, start.add(0x800))}`)
+    }
+}

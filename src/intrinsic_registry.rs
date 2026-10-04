@@ -63,6 +63,8 @@ pub(crate) enum RuntimeHelperId {
     StringTrimAsciiWhitespace,
     StringIsBlank,
     StringPad,
+    SignatureFromBytes,
+    PrepareSignature,
     ScanProcessRange,
     ScanAlignedPointerRange,
     ReadRelative32,
@@ -663,6 +665,7 @@ const fn dependency_roots(id: IntrinsicId) -> &'static [DependencyRoot] {
         ],
         IntrinsicId::ProcessRead => &[HostImport(Host::ProcessRead)],
         IntrinsicId::ProcessFollow => &[Helper(Runtime::FollowAddress)],
+        IntrinsicId::SignatureFromBytes => &[Helper(Runtime::SignatureFromBytes)],
         IntrinsicId::ProcessScan
         | IntrinsicId::ProcessScanOnce
         | IntrinsicId::ModuleScan
@@ -765,6 +768,8 @@ const fn dependency_roots(id: IntrinsicId) -> &'static [DependencyRoot] {
         | IntrinsicId::AddressAdd
         | IntrinsicId::ProcessName
         | IntrinsicId::ProcessClosed
+        | IntrinsicId::SignatureLength
+        | IntrinsicId::SignatureByte
         | IntrinsicId::StringLength => &[],
     }
 }
@@ -1336,6 +1341,35 @@ pub(crate) const fn contract(id: IntrinsicId) -> IntrinsicContract {
             F64ToBits,
             Method,
             signature(NO_TYPE_PARAMETERS, Some(F64), params![], U64),
+            PURE,
+            Everywhere,
+            RepresentationPrimitive
+        ),
+        IntrinsicId::SignatureFromBytes => contract!(
+            SignatureFromBytes,
+            Function,
+            signature(
+                NO_TYPE_PARAMETERS,
+                None,
+                params![value(U8_ARRAY)],
+                SIGNATURE
+            ),
+            ALLOCATES,
+            Everywhere,
+            RepresentationPrimitive
+        ),
+        IntrinsicId::SignatureLength => contract!(
+            SignatureLength,
+            Method,
+            signature(NO_TYPE_PARAMETERS, Some(SIGNATURE), params![], U32),
+            PURE,
+            Everywhere,
+            RepresentationPrimitive
+        ),
+        IntrinsicId::SignatureByte => contract!(
+            SignatureByte,
+            Method,
+            signature(NO_TYPE_PARAMETERS, Some(SIGNATURE), params![value(U32)], U8),
             PURE,
             Everywhere,
             RepresentationPrimitive
