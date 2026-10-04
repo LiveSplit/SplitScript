@@ -1816,17 +1816,14 @@ fn compiler_runtime_conformance(root: &Path) -> Result<(), String> {
             path_text(&release)?,
         ],
     )?;
+    // Reuse the native debug dependencies built by the tests above, including
+    // example/dev dependencies. Fat-LTO rebuilding those just for this utility
+    // can exhaust the Intel macOS CI time limit. The gate itself always emits
+    // Release Wasm, independently of its native Rust build profile.
     run(
         root,
         "cargo",
-        &[
-            "run",
-            "--quiet",
-            "--profile",
-            "max-opt",
-            "--example",
-            "unity_baseline",
-        ],
+        &["run", "--quiet", "--example", "unity_baseline"],
     )?;
     Ok(())
 }
