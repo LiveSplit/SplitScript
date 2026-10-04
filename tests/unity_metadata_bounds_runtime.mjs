@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
 import {SplitScriptHost} from './support/splitscript_host.mjs';
 import {createMonoPeFixture} from './support/mono_pe_fixture.mjs';
 import {createIl2cppPeFixture} from './support/il2cpp_pe_fixture.mjs';
 
 const [wasm] = process.argv.slice(2);
-const profiles = JSON.parse(await readFile(new URL('./fixtures/mono-pe-profiles.json', import.meta.url)));
+import {monoPeProfiles as profiles} from './support/mono_profile_catalog.mjs';
 const modes = ['valid', 'named namespace', 'late image', 'late name', 'late count', 'late class',
     'class name null', 'class name unreadable', 'image overflow', 'name overflow',
     'assembly overflow', 'class overflow', 'class name overflow', 'table overflow',

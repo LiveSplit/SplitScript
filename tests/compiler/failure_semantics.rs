@@ -1364,7 +1364,7 @@ fn bounded_settings_and_static_singleton_paths_do_not_require_runtime_registrati
             }
         }
 
-        state Unity.mono(MonoVersion.V2) ["Bzzzt.exe"] {
+        state Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64()) ["Bzzzt.exe"] {
             level: i32 = Main.instance?.actualLevelId?;
             click: bool = Main.instance?.buttonClicked?;
             mainMenu: bool = Main.instance?.isInMainMenu?;
@@ -1422,7 +1422,7 @@ fn legacy_manual_managed_paths_point_to_the_schema_workflow() {
         }
 
         onAttach {
-            let mono = await Unity.mono(MonoVersion.V2)
+            let mono = await Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())
             print(mono)
         }
     "#;

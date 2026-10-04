@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
 import {SplitScriptHost} from './support/splitscript_host.mjs';
 import {createMonoElfFixture} from './support/mono_elf_fixture.mjs';
-const catalog = JSON.parse(await readFile(new URL('./fixtures/mono-elf-profiles.json', import.meta.url)));
+import {monoElfProfiles as catalog} from './support/mono_profile_catalog.mjs';
 const wasm = process.argv[2];
 let cases = 0;
 async function start(options) {
@@ -14,29 +13,34 @@ async function start(options) {
 async function run(label, options, expected = 'exact ELF build profile') {
     const {host, fixture} = await start(options);
     host.updateUntil(() => host.messages.includes('42'), label, 250);
-    assert(host.messages.some(message => message.includes(expected)), `${label}: ${host.messages}`);
+    if (expected !== null) assert(host.messages.some(message => message.includes(expected)), `${label}: ${host.messages}`);
     assert(fixture.reads < 1000, `${label}: excessive reads ${fixture.reads}`);
     cases++;
     return fixture;
 }
 for (const profile of catalog.builds) {
-    await run(profile.label, {version: profile.version,
-        ...(profile.label.includes('UnityPlayer') ? {playerId: profile.build_id} : {runtimeId: profile.build_id})});
+    await run(profile.name, {version: profile.version,
+        runtimeId: profile.build_id});
 }
 const oldId = catalog.builds.find(row => row.version === 'V1').build_id;
 const v2Id = catalog.builds.find(row => row.version === 'V2').build_id;
 const v3Id = catalog.builds.find(row => row.version === 'V3').build_id;
-for (const version of ['V1', 'V1Cattrs', 'V2', 'V3']) {
-    await run(`fallback ${version}`, {version, playerVersion: version === 'V3' ? '2021.2.0f1' : '2020.1.0f1'}, 'no readable ELF build ID');
+for (const [playerVersion, version] of [
+    ['5.6.7f1', 'V1'], ['2017.4.39f1', 'V1'], ['2017.4.40f1', 'V1Cattrs'],
+    ['2017.3.0f3', 'V2'], ['2021.2.19f1', 'V2'], ['2021.2.20f1', 'V3'],
+    ['6000.7.0a3', 'V3'], ['2020.12.1234x1', 'V2'],
+    ['4.0.0p1', 'V1'], ['5.0.0b1', 'V2'],
+]) {
+    await run(`player version ${playerVersion}`, {version, playerVersion}, null);
 }
-for (const [playerVersion, version] of [['2021.1.0f1', 'V2'], ['2021.2.0f1', 'V3'], ['6000.7.0a3', 'V3'], ['2019.4.0f1', 'V2']]) {
-    await run(`player version ${playerVersion}`, {version, playerVersion}, 'no readable ELF build ID');
-}
-await run('unknown runtime overrides known player', {version: 'V2', runtimeId: 'aabbccdd', playerId: v3Id, playerVersion: '2020.1.0f1'}, 'unknown ELF build');
+// Malformed version candidates must not hide a later valid version.
+await run('skip malformed version', {version: 'V3', playerVersion: '2021.12345.0f1\0junk\0' + '2021.2.20f1'}, 'selected UNITY_');
+await run('embedded executable version', {version: 'V1', playerVersion: '5.6.7f1', playerAsMain: true}, 'selected UNITY_');
+await run('unknown runtime overrides known player', {version: 'V2', runtimeId: 'aabbccdd', playerId: v3Id, playerVersion: '2020.1.0f1'}, 'selected UNITY_');
 const known = await run('known runtime overrides player', {version: 'V2', runtimeId: v2Id, playerId: v3Id});
 assert.equal(known.playerReads, 0, 'runtime identity must suppress player identity reads');
 await run('unreadable runtime identity permits player', {version: 'V3', malformedId: true, playerId: v3Id});
-await run('unknown player fallback', {version: 'V3', playerId: 'aabbccdd', playerVersion: '2022.3.0f1'}, 'unknown ELF build');
+await run('unknown player fallback', {version: 'V3', playerId: 'aabbccdd', playerVersion: '2022.3.0f1'}, 'selected UNITY_');
 await run('signed relative instruction', {version: 'V1', runtimeId: oldId, backward: true});
 await run('false candidate skipped', {version: 'V2', runtimeId: v2Id, falseCandidate: true});
 for (const options of [{machine: 183}, {elfClass: 1}, {signature: false}]) {

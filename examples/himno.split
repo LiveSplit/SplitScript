@@ -8,7 +8,7 @@ image "Assembly-CSharp" {
     }
 }
 
-state Unity.mono(MonoVersion.V2) ["Himno.exe"] {
+state Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64()) ["Himno.exe"] {
     /// Current district in the active run.
     district: i32 = PlayerStats.script?.currDistrict?;
     /// Whether the player is currently in a run.

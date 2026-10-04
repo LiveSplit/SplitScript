@@ -2456,12 +2456,12 @@ mod tests {
         assert!(
             index
                 .iter()
-                .all(|entry| !entry.title.contains("MonoLayout")),
+                .all(|entry| !entry.title.contains("MonoModule")),
             "private standard-library types and their members must not be indexed"
         );
         assert!(
             reference
-                .page("/stdlib/types/MonoLayout/index.md")
+                .page("/stdlib/types/MonoModule/index.md")
                 .is_none()
         );
         assert_eq!(duration.uri, "/stdlib/types/Duration/index.md");

@@ -421,7 +421,7 @@ mod tests {
     fn reused_hir_matches_full_rebuild_after_managed_pruning() {
         for provider in [
             "Unity.il2cpp(Il2CppProfile.unity2022_2_0f1X64())",
-            "Unity.mono(MonoVersion.V2)",
+            "Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())",
             "Unity",
         ] {
             let source = format!(

@@ -1,13 +1,12 @@
 import {writeManagedObjectHeader} from './support/managed_type_fixture.mjs';
 import {writeVectorElementType, writeGenericType, writeManagedArrayType, writeManagedClassType} from './support/managed_type_fixture.mjs';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { SplitScriptHost } from './support/splitscript_host.mjs';
 import { createMonoPeFixture } from './support/mono_pe_fixture.mjs';
 import { createIl2cppPeFixture } from './support/il2cpp_pe_fixture.mjs';
 
 const [wasm] = process.argv.slice(2);
-const profiles = JSON.parse(await readFile(new URL('./fixtures/mono-pe-profiles.json', import.meta.url)));
+import {monoPeProfiles as profiles} from './support/mono_profile_catalog.mjs';
 const modes = ['nominal mismatch', 'nominal unreadable', 'nominal cycle', 'nominal derived', 'declared nested scalar', 'declared nested scalar null', 'declared nested cycle', 'backing element kind', 'backing nested kind', 'empty backing nested kind', 'backing inline width', 'torn list class', 'torn backing class', 'wrong nested schema', 'generic record', 'generic short schema', 'wrong array schema', 'wrong scalar schema', 'wrong inline schema', 'seed', 'mutate', 'empty', 'large spare capacity', 'null empty backing',
     'negative count', 'count exceeds capacity', 'element budget', 'null backing', 'null list',
     'indexed string', 'unreadable size', 'unreadable backing slot', 'unreadable live slot', 'unreadable string',

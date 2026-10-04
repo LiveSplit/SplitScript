@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
 import {SplitScriptHost} from './support/splitscript_host.mjs';
 import {createMonoPeFixture} from './support/mono_pe_fixture.mjs';
 import {createIl2cppPeFixture} from './support/il2cpp_pe_fixture.mjs';
 import {writeManagedObjectHeader} from './support/managed_type_fixture.mjs';
 const [wasm,modeFlag]=process.argv.slice(2);
 const live=modeFlag==='--live';
-const profiles=JSON.parse(await readFile(new URL('./fixtures/mono-pe-profiles.json',import.meta.url)));
+import {monoPeProfiles as profiles} from './support/mono_profile_catalog.mjs';
 const layouts={
     V1:{32:[0x74,0x64,0x24],64:[0xa8,0x94,0x30]},
     V1Cattrs:{32:[0x78,0x68,0x24],64:[0xb0,0x9c,0x30]},

@@ -3816,7 +3816,6 @@ enum Mode {
         let mut database = CompilerDatabase::new("let value:  = None\nstate \"game.exe\" {}");
         let candidates = labels(&mut database, "value: ");
         for private_type in [
-            "MonoLayout",
             "MonoModule",
             "MonoImage",
             "MonoClass",

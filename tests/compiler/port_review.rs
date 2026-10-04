@@ -151,7 +151,7 @@ fn unity_review_fixture_uses_the_schema_provider_and_rejects_manual_traversal() 
     let diagnostics = splitscript::compile(
         r#"
             state "game.exe" {}
-            onAttach { let runtime = await Unity.mono(MonoVersion.V2) }
+            onAttach { let runtime = await Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64()) }
         "#,
     )
     .expect_err("manual Unity traversal must guide users to the schema provider");

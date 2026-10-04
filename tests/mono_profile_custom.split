@@ -1,0 +1,36 @@
+// Complete custom descriptor; no automatic profile or identity lookup.
+fn profile() -> MonoProfile {
+    return MonoProfile {
+        pointerSize: PointerSize.Bit64,
+        library: MonoLibrary.Bdwgc,
+        assemblyName: Some(0x10),
+        assemblyImage: 0x60,
+        imageAssemblyName: None,
+        imageClassCache: 0x4c0,
+        hashSize: 0x18,
+        hashTable: 0x20,
+        classKind: Some(0x2a),
+        classInstanceSize: None,
+        classParent: 0x30,
+        classDeclaring: None,
+        className: 0x48,
+        classNamespace: 0x50,
+        classVtableSize: 0x5c,
+        classFields: 0x98,
+        classRuntimeInfo: 0xd0,
+        classFieldCount: 0x100,
+        classNextCache: 0x108,
+        genericClass: None,
+        genericContainer: None,
+        typeData: None,
+        typeKind: None,
+        fieldType: None,
+        fieldName: 8,
+        fieldValue: 0x18,
+        fieldStride: 0x20,
+        vtable: 0x40,
+    }
+}
+image "Assembly-CSharp" { class ProfileProbe { static i32 value; } }
+state Unity.mono(profile()) ["game.exe"] { value = ProfileProbe.value?; }
+whileAttached { print(current.value) }

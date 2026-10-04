@@ -3180,7 +3180,7 @@ fn legacy_unity_traversal_points_to_managed_schemas() {
     for source in [
         r#"
             state "game.exe" {}
-            onAttach { let runtime = await Unity.mono(MonoVersion.V2) }
+            onAttach { let runtime = await Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64()) }
         "#,
         r#"
             state "game.exe" {}

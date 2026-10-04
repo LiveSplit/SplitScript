@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { SplitScriptHost } from "./support/splitscript_host.mjs";
 import { createMonoPeFixture } from "./support/mono_pe_fixture.mjs";
 
-const [wasmPath, family] = process.argv.slice(2);
+const [wasmPath, family, explicitWidth = "64"] = process.argv.slice(2);
 if (!wasmPath) throw new Error("usage: node tests/mono_profiles_runtime.mjs <module.wasm>");
-const profiles = JSON.parse(await readFile(new URL("./fixtures/mono-pe-profiles.json", import.meta.url)));
+import {monoPeProfiles as profiles} from './support/mono_profile_catalog.mjs';
 let cases = 0;
 async function run(label, fixture, expected = "exact PDB build profile") {
     const host = await SplitScriptHost.instantiate(wasmPath);
@@ -17,8 +16,24 @@ async function run(label, fixture, expected = "exact PDB build profile") {
     cases++;
 }
 if (family) {
-    for (const width of [32, 64]) {
-        await run(`explicit ${family} ${width}`, createMonoPeFixture({ version: family, width, exact: false }), null);
+    for (const width of [Number(explicitWidth)]) {
+        const fixture = createMonoPeFixture({version: family, width, exact: false});
+        const host = await SplitScriptHost.instantiate(wasmPath);
+        const module = host.module.bind(host);
+        const runtime = Object.keys(fixture.process.modules)[0];
+        host.module = (handle, name) => {
+            assert.equal(name, runtime, 'explicit selection queried an unrelated module');
+            return module(handle, name);
+        };
+        host.addProcess('game.exe', fixture.process); host.start();
+        host.updateUntil(() => host.messages.includes('42'), `explicit ${family} ${width}`);
+        assert.deepEqual(host.messages, ['42']); cases++;
+        const mismatch = await SplitScriptHost.instantiate(wasmPath);
+        mismatch.addProcess('game.exe', createMonoPeFixture({version: family, width: width === 32 ? 64 : 32, exact: false}).process);
+        mismatch.start();
+        mismatch.updateUntil(() => mismatch.messages.some(m => m.includes('wrong pointer width')), 'reject explicit wrong width');
+        mismatch.update(10); assert(!mismatch.messages.includes('42')); cases++;
+
     }
 } else {
     for (const profile of profiles.builds) {
@@ -29,26 +44,45 @@ if (family) {
         await run(`false signature ${width}`, createMonoPeFixture({ ...profile, falseCandidate: true }));
         await run(`alternate signature ${width}`, createMonoPeFixture({ ...profile, signatureVariant: 1 }));
         await run(`module edge ${width}`, createMonoPeFixture({ ...profile, exportOffset: 0xff0 }));
-        for (const version of ["V1", "V1Cattrs"]) {
-            await run(`old fallback ${version} ${width}`, createMonoPeFixture({ version, width, exact: false }), "no PDB identity");
+        // Independent version boundary cases, including the 2018.1 reversion
+        // and the 2017.1 BDWGC layout. The fourth component is not a boundary.
+        for (const [version, playerVersion] of [
+            ['V1', [5,0,0]], ['V1', [2017,4,5]], ['V1Cattrs', [2017,4,6]],
+            ['V1Cattrs', [2017,4,40]], ['V1', [2018,1,0]], ['V1', [2018,1,6,65535]],
+            ['V1Cattrs', [2018,1,7]], ['V1Cattrs', [6000,0,0]],
+            ['EarlyBdwgc', [2017,1,0]], ['EarlyBdwgc', [2017,1,99]],
+            ['V2', [2017,2,0]], ['V2', [2021,1,99]], ['V3', [2021,2,0]],
+        ]) {
+            await run(`version ${playerVersion} ${width}`, createMonoPeFixture({version, width, playerVersion}), 'selected UNITY_');
         }
-        await run(`wrong age ${width}`, createMonoPeFixture({ ...profile, age: profile.age + 1, exact: false }), "unknown PDB build");
-        for (const version of ["V2", "V3"]) {
+        await run(`main executable ${width}`, createMonoPeFixture({version: 'V1', width, playerVersion: [5,0,0], playerAsMain: true}), 'selected UNITY_');
+        await run(`wrong age ${width}`, createMonoPeFixture({...profile, age: profile.age + 1, playerVersion: [5,0,0]}), 'selected UNITY_');
+        for (const version of ['V2', 'V3']) {
             const modern = profiles.builds.find(p => p.width === width && p.version === version);
-            const playerVersion = version === "V2" ? [2020, 1] : [2021, 2];
-            await run(`modern missing ID ${version} ${width}`, createMonoPeFixture({ version, width, playerVersion, exact: false }), "no PDB identity");
-            await run(`modern wrong age ${version} ${width}`, createMonoPeFixture({ ...modern, age: modern.age + 1, playerVersion, exact: false }), "unknown PDB build");
-            const malformed = createMonoPeFixture({ ...modern, playerVersion, exact: false });
+            const playerVersion = version === 'V2' ? [2020,1,0] : [2021,2,0];
+            const malformed = createMonoPeFixture({...modern, playerVersion});
             new DataView(malformed.image.buffer).setUint32(0x810, 23, true);
-            await run(`malformed ID ${version} ${width}`, malformed, "unreadable PDB identity");
-            await run(`exact beats player ${version} ${width}`, createMonoPeFixture({ ...modern, playerVersion: version === "V2" ? [2021, 2] : [2020, 1] }));
+            await run(`malformed ID ${version} ${width}`, malformed, 'selected UNITY_');
+            await run(`exact beats player ${version} ${width}`, createMonoPeFixture({...modern, playerVersion: [5,0,0]}));
+        }
+        for (const [fixture, message] of [
+            [createMonoPeFixture({version: 'V1', width, playerVersion: [4,9,99]}), 'No measured Mono profile'],
+            [createMonoPeFixture({version: 'EarlyBdwgc', width, playerVersion: [2017,0,99]}), 'No measured Mono profile'],
+            [createMonoPeFixture({...profile, runtimeLibrary: 'mono-2.0-bdwgc.dll'}), 'does not match'],
+        ]) {
+            const host = await SplitScriptHost.instantiate(wasmPath);
+            host.addProcess('game.exe', fixture.process); host.start();
+            host.updateUntil(() => host.messages.some(m => m.includes(message)), message);
+            const reads = fixture.reads; host.update(10);
+            assert.equal(fixture.reads, reads); assert(!host.messages.includes('42'));
+            cases++;
         }
 
         const wrongWidth = createMonoPeFixture({ ...profile, width: width === 32 ? 64 : 32 });
         const host = await SplitScriptHost.instantiate(wasmPath);
         host.addProcess("game.exe", wrongWidth.process);
         host.start();
-        host.updateUntil(() => host.messages.includes("Mono build identity has the wrong pointer width"), "width mismatch");
+        host.updateUntil(() => host.messages.some(m => m.includes("does not match the runtime library or architecture")), "width mismatch");
         host.update(20);
         assert(!host.messages.includes("42"), "a mismatched profile must not publish state");
         host.setProcessOpen("game.exe", false);

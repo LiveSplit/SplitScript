@@ -1,5 +1,5 @@
 image "Assembly-CSharp" {
     class ProfileProbe { static i32 value; }
 }
-state Unity.mono(MonoVersion.V1) ["game.exe"] { value = ProfileProbe.value?; }
+state Unity.mono(MonoProfile.unity5_0_0f4WindowsMonoX64()) ["game.exe"] { value = ProfileProbe.value?; }
 whileAttached { print(current.value) }

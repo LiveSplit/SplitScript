@@ -5,7 +5,7 @@ image "Assembly-CSharp" {
     }
 }
 
-state Unity.mono(MonoVersion.V2) ["game.exe"] {
+state Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64()) ["game.exe"] {
     state: i32 = LevelFlowService.instance?.state?;
 }
 

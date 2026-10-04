@@ -1,5 +1,5 @@
+import {monoElfProfiles, monoMachProfiles} from './support/mono_profile_catalog.mjs';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
 import {SplitScriptHost} from './support/splitscript_host.mjs';
 import {createMonoElfFixture} from './support/mono_elf_fixture.mjs';
 import {createMonoMachFixture} from './support/mono_mach_fixture.mjs';
@@ -8,7 +8,7 @@ const [wasm, platform, version] = process.argv.slice(2);
 assert(['linux', 'mac'].includes(platform));
 assert(['V1', 'V1Cattrs', 'V2', 'V3'].includes(version));
 const linux = platform === 'linux';
-const catalog = JSON.parse(await readFile(new URL(`./fixtures/mono-${linux ? 'elf' : 'mach'}-profiles.json`, import.meta.url)));
+const catalog = linux ? monoElfProfiles : monoMachProfiles;
 const allowedModules = linux ? ['libmono.so', 'libmonobdwgc-2.0.so'] : ['libmono.0.dylib', 'libmonobdwgc-2.0.dylib'];
 const make = options => (linux ? createMonoElfFixture : createMonoMachFixture)({version, ...options});
 let cases = 0;

@@ -10,18 +10,18 @@ fn provider_profiles_accept_constant_constructors_but_not_runtime_state() {
         ))
     };
     for body in [
-        "fn pick() -> MonoVersion { return MonoVersion.V2 }",
-        "fn identity(value: MonoVersion) -> MonoVersion { return value } fn pick() -> MonoVersion { return identity(MonoVersion.V2) }",
+        "fn pick() -> MonoProfile { return MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64() }",
+        "fn identity(value: MonoProfile) -> MonoProfile { return value } fn pick() -> MonoProfile { return identity(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64()) }",
     ] {
         Validator::new_with_features(WasmFeatures::all())
             .validate_all(&compile(body).expect("a constant constructor is valid configuration"))
             .unwrap();
     }
     for body in [
-        "let version = MonoVersion.V2; fn pick() -> MonoVersion { return version }",
-        "fn pick() -> MonoVersion { print(1); return MonoVersion.V2 }",
-        "fn pick() -> MonoVersion { return pick() }",
-        "fn pick() -> MonoVersion { return other() } fn other() -> MonoVersion { return pick() }",
+        "let version = MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64(); fn pick() -> MonoProfile { return version }",
+        "fn pick() -> MonoProfile { print(1); return MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64() }",
+        "fn pick() -> MonoProfile { return pick() }",
+        "fn pick() -> MonoProfile { return other() } fn other() -> MonoProfile { return pick() }",
     ] {
         let errors = compile(body).expect_err("configuration cannot read or change runtime state");
         assert!(
@@ -81,7 +81,7 @@ fn source_defined_library_bodies_compile_without_leaking_hidden_declarations() {
         StdlibItemId::UnityScenesLoaded,
         StdlibItemId::UnityScenesPersistent,
         StdlibItemId::GBAEmulatorResolve64BitMemoryPointer,
-        StdlibItemId::MonoLayoutForVersion,
+        StdlibItemId::MonoProfileSelectWindows,
         StdlibItemId::GBAEmulatorDiscover,
         StdlibItemId::PS2EmulatorDiscover,
         StdlibItemId::PS1EmulatorDiscover,
@@ -188,10 +188,7 @@ fn private_standard_library_helpers_are_checked_but_not_user_visible() {
         "{diagnostics:#?}"
     );
     let library = StandardLibrary::new();
-    let layout = library.type_decl(StdlibTypeId::MonoLayout);
-    assert_eq!(layout.visibility, TypeVisibility::LibraryPrivate);
-    assert!(library.type_by_name("MonoLayout").is_none());
-    assert!(library.types().all(|ty| ty.id != StdlibTypeId::MonoLayout));
+    assert!(library.type_by_name("MonoProfile").is_some());
     for (id, name) in [
         (StdlibTypeId::MonoModule, "MonoModule"),
         (StdlibTypeId::MonoImage, "MonoImage"),
@@ -219,7 +216,10 @@ fn private_standard_library_helpers_are_checked_but_not_user_visible() {
             StdlibItemId::GBAEmulatorResolve64BitMemoryPointer,
             "GBAEmulator.resolve64BitMemoryPointer",
         ),
-        (StdlibItemId::MonoLayoutForVersion, "MonoLayout.forVersion"),
+        (
+            StdlibItemId::MonoProfileSelectWindows,
+            "MonoProfile.selectWindows",
+        ),
         (StdlibItemId::GBAEmulatorDiscover, "GBAEmulator.discover"),
         (StdlibItemId::PS2EmulatorDiscover, "PS2Emulator.discover"),
         (StdlibItemId::PS1EmulatorDiscover, "PS1Emulator.discover"),
@@ -273,13 +273,15 @@ fn private_standard_library_helpers_are_checked_but_not_user_visible() {
 
     let diagnostics = splitscript::compile(
         r#"
-            let layout: MonoLayout
+            let cursor: UnityClassCursor
             state "game.exe" {}
         "#,
     )
     .expect_err("user code must not name private standard-library types");
     assert!(diagnostics.iter().any(|diagnostic| {
-        diagnostic.message.contains("unknown type `MonoLayout`")
+        diagnostic
+            .message
+            .contains("unknown type `UnityClassCursor`")
             && !diagnostic.message.contains("private")
     }));
 
@@ -341,7 +343,7 @@ fn private_standard_library_helpers_are_checked_but_not_user_visible() {
         r#"
             state "game.exe" {}
             onAttach {
-                let mono = await Unity.mono(MonoVersion.V2)
+                let mono = await Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())
             }
         "#,
     )
@@ -1309,15 +1311,15 @@ fn unity_provider_preparation_is_selected_typed_and_lowered_before_attachment() 
             Some(0),
         ),
         (
-            r#"state Unity.mono(MonoVersion.V3) ["game.exe"] {}"#,
+            r#"state Unity.mono(MonoProfile.unity2021_2_0f1WindowsMonoBdwgcX64()) ["game.exe"] {}"#,
             Some(1),
         ),
         (
-            r#"state Unity.monoLinux(MonoVersion.V3) ["game.exe"] {}"#,
+            r#"state Unity.monoLinux(MonoProfile.unity2021_2_20f1LinuxMonoBdwgcX64()) ["game.exe"] {}"#,
             Some(2),
         ),
         (
-            r#"state Unity.monoMac(MonoVersion.V3) ["game.exe"] {}"#,
+            r#"state Unity.monoMac(MonoProfile.unity6000_5_10f1MacosMonoBdwgc()) ["game.exe"] {}"#,
             Some(3),
         ),
     ] {

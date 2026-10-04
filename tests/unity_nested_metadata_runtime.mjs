@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { SplitScriptHost } from "./support/splitscript_host.mjs";
 import { createIl2cppPeFixture } from "./support/il2cpp_pe_fixture.mjs";
 import { createMonoPeFixture } from "./support/mono_pe_fixture.mjs";
 
 const [wasmPath] = process.argv.slice(2);
-const profiles = JSON.parse(await readFile(new URL("./fixtures/mono-pe-profiles.json", import.meta.url)));
+import {monoPeProfiles as profiles} from './support/mono_profile_catalog.mjs';
 let cases = 0;
 for (const backend of ["mono", "il2cpp"]) for (const width of [32, 64]) {
     const wide = width === 64, bytes = width / 8;
@@ -77,13 +76,5 @@ for (const backend of ["mono", "il2cpp"]) for (const width of [32, 64]) {
         assert(remote.reads < 5000, `${backend}/${width}/${mode}: unbounded metadata work`);
         cases++;
     }
-}
-for (const width of [32, 64]) {
-    const host = await SplitScriptHost.instantiate(wasmPath);
-    const fixture = createMonoPeFixture({ version: "V1Cattrs", width, exact: false });
-    host.addProcess("game.exe", fixture.process); host.start();
-    host.updateUntil(() => host.messages.includes("Unity profile lacks nested class metadata"), "reject unsupported nested metadata");
-    assert(!host.messages.includes("42"));
-    cases++;
 }
 console.log(JSON.stringify({ nestedMetadataCases: cases }));

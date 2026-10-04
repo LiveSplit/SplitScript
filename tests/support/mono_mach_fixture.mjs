@@ -3,7 +3,7 @@ import {createMonoElfFixture} from './mono_elf_fixture.mjs';
 // Mach-O uses the same independently specified Unix Mono metadata shapes.
 // Replace only the mapped library, platform module names, and instructions.
 export function createMonoMachFixture({version = 'V3', arm = false, uuid, playerVersion,
-    mode = 'valid', machine, malformedUuid = false, base = 0x100001000n} = {}) {
+    mode = 'valid', machine, malformedUuid = false, base = 0x100001000n, playerAsMain = false} = {}) {
     const fixture = createMonoElfFixture({version, playerVersion});
     const originalBase = 0x100001000n, origin = 0x100000000n;
     const {runtime} = fixture, {bytes, u16, u32, u64} = runtime;
@@ -48,7 +48,7 @@ export function createMonoMachFixture({version = 'V3', arm = false, uuid, player
     const old = version === 'V1' || version === 'V1Cattrs';
     fixture.process.modules = {
         [old ? 'libmono.0.dylib' : 'libmonobdwgc-2.0.dylib']: {address: base, size: BigInt(bytes.length)},
-        ...(playerVersion ? {'UnityPlayer.dylib': {address: 0x500000n, size: 0x2000n}} : {}),
+        ...(playerVersion ? {[playerAsMain ? 'game.exe' : 'UnityPlayer.dylib']: {address: 0x500000n, size: 0x2000n}} : {}),
     };
     const originalRead = fixture.process.read;
     fixture.process.read = request => {

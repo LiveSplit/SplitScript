@@ -1883,12 +1883,12 @@ capability Integer: Numeric + Display {}
     ///
     /// This bypasses automatic version detection.
     @prepare(Print)
-    selector runtime(version: u32, mono: MonoVersion),
+    selector runtime(version: u32, mono: MonoProfile),
 }"#,
         );
         let generated = generate_catalog(&parse(&source).unwrap()).unwrap();
         assert!(generated.contains(
-            "StateProviderSelector { name: \"runtime\", parameters: &[StateProviderSelectorParameter { name: \"version\", ty: TypeRef::Core(CoreTypeId::U32) },StateProviderSelectorParameter { name: \"mono\", ty: TypeRef::Standard(StdlibTypeId::MonoVersion) }], preparation: StdlibItemId::Print, managed_backend: None"
+            "StateProviderSelector { name: \"runtime\", parameters: &[StateProviderSelectorParameter { name: \"version\", ty: TypeRef::Core(CoreTypeId::U32) },StateProviderSelectorParameter { name: \"mono\", ty: TypeRef::Standard(StdlibTypeId::MonoProfile) }], preparation: StdlibItemId::Print, managed_backend: None"
         ));
     }
 }

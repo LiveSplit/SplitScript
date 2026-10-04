@@ -945,7 +945,8 @@ mod tests {
         assert_eq!(selector.arguments.len(), 1);
         assert!(matches!(selector.arguments[0].kind, ExprKind::Call { .. }));
 
-        let source = r#"state Unity.mono(MonoVersion.V2) "game.exe" {}"#;
+        let source =
+            r#"state Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64()) "game.exe" {}"#;
         let program = parse(source, lex(source, SyntaxMode::Program).unwrap()).unwrap();
         let provider = program.state.unwrap().provider.unwrap();
         let selector = provider.selector.expect("explicit selector");

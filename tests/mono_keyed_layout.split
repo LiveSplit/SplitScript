@@ -2,12 +2,8 @@
 state "game.exe" {}
 onAttach { await __splitscript_stdlib_collection_probe() }
 fn __splitscript_stdlib_collection_probe() {
-    let version = match process.read<u8>(0x6000a) else 0 {
-        1 => MonoVersion.V1Cattrs,
-        3 => MonoVersion.V3,
-        _ => MonoVersion.V2,
-    }
-    let runtime = await Unity.mono(version)
+    let module = process.loadedModule("mono.dll") else process.loadedModule("mono-2.0-bdwgc.dll") else return
+    let runtime = await MonoModule.discoverAuto(module)
     let missing = process.read<u8>(0x60009) else 0
     while true {
         let object = (process.read<u64>(0x60000) else 0) as address

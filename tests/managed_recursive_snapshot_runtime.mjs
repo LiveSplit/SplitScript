@@ -1,6 +1,5 @@
 import {writeManagedObjectHeader} from './support/managed_type_fixture.mjs';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { SplitScriptHost } from './support/splitscript_host.mjs';
 import { createMonoPeFixture } from './support/mono_pe_fixture.mjs';
 import { createIl2cppPeFixture } from './support/il2cpp_pe_fixture.mjs';
@@ -8,7 +7,7 @@ import { createIl2cppPeFixture } from './support/il2cpp_pe_fixture.mjs';
 const [wasm, policy] = process.argv.slice(2);
 const boundedPaths = policy === '--bounded-paths';
 const workBudget = policy === '--work-budget';
-const profiles = JSON.parse(await readFile(new URL('./fixtures/mono-pe-profiles.json', import.meta.url)));
+import {monoPeProfiles as profiles} from './support/mono_profile_catalog.mjs';
 let cases = 0;
 for (const mono of [true, false]) for (const width of [32, 64]) {
     const modes = workBudget ? ['work below limit', 'work overflow']

@@ -2,7 +2,7 @@
 state "game.exe" {}
 onAttach { await __splitscript_stdlib_static_path_probe() }
 fn __splitscript_stdlib_static_path_probe() {
-    let runtime = await Unity.mono(MonoVersion.V2)
+    let runtime = await MonoModule.discover(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())
     let image = await runtime.image("Assembly-CSharp")
     let derived = await image.class("LevelFlowService")
     let root = await derived.staticFieldPath("Instance")

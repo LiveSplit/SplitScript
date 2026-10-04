@@ -59,7 +59,10 @@ fn fixtures() -> BTreeMap<String, String> {
         ),
         (
             "mono-set".into(),
-            schema("Unity.mono(MonoVersion.V2)", "static Set<[String?]> value;"),
+            schema(
+                "Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())",
+                "static Set<[String?]> value;",
+            ),
         ),
         (
             "il2cpp-map".into(),
@@ -68,7 +71,7 @@ fn fixtures() -> BTreeMap<String, String> {
         (
             "mono-map".into(),
             schema(
-                "Unity.mono(MonoVersion.V2)",
+                "Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())",
                 "static Map<String, [String?]> value;",
             ),
         ),
@@ -78,7 +81,10 @@ fn fixtures() -> BTreeMap<String, String> {
         ),
         (
             "mono-list".into(),
-            schema("Unity.mono(MonoVersion.V2)", "static List<String> value;"),
+            schema(
+                "Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())",
+                "static List<String> value;",
+            ),
         ),
         (
             "unity-nested-metadata".into(),
@@ -146,7 +152,10 @@ fn fixtures() -> BTreeMap<String, String> {
         ),
         (
             "mono-scalar".into(),
-            schema("Unity.mono(MonoVersion.V2)", "static i32 value;"),
+            schema(
+                "Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())",
+                "static i32 value;",
+            ),
         ),
         (
             "mono-linux-explicit".into(),
@@ -166,24 +175,36 @@ fn fixtures() -> BTreeMap<String, String> {
         ),
         (
             "mono-string".into(),
-            schema("Unity.mono(MonoVersion.V2)", "static String value;"),
+            schema(
+                "Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())",
+                "static String value;",
+            ),
         ),
         (
             "mono-inline-array".into(),
-            schema("Unity.mono(MonoVersion.V2)", "static [i32; 2] value;"),
+            schema(
+                "Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())",
+                "static [i32; 2] value;",
+            ),
         ),
         (
             "mono-array".into(),
-            schema("Unity.mono(MonoVersion.V2)", "static [String] value;"),
+            schema(
+                "Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())",
+                "static [String] value;",
+            ),
         ),
         (
             "mono-nested-array".into(),
-            schema("Unity.mono(MonoVersion.V2)", "static [[String?]?] value;"),
+            schema(
+                "Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())",
+                "static [[String?]?] value;",
+            ),
         ),
         (
             "mono-unused-string".into(),
             schema(
-                "Unity.mono(MonoVersion.V2)",
+                "Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())",
                 "static i32 value; static String unused;",
             ),
         ),

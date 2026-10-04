@@ -2981,3 +2981,44 @@ artifacts are deliberately ignored by Git. See `UNITY_ASR_FOLLOWUP_PLAN.md` for
 remaining work and verification evidence. All builds and tests use the serialized
 resource guard; native builds stay within the existing 3,072 MiB ceiling and
 compiler/runtime runs within 768 MiB. No game was launched by the agent.
+
+## ASR follow-up step 2: measured Mono profiles (2026-10-04)
+
+Same Release pipeline and toolchain as step 1, compiled from the working tree
+based on `edecdf5`. The reviewed report is `tests/baselines/unity.json`.
+
+| Fixture | Step 1 | Step 2 | Change |
+| --- | ---: | ---: | ---: |
+| Lunistice, explicit profile | 26,142 | 26,142 | 0 |
+| Lunistice, automatic selection | 108,592 | 101,781 | -6,811 |
+| Mono scalar / unused String | 24,523 | 24,433 | -90 |
+| Mono String | 25,300 | 25,213 | -87 |
+| Mono List | 33,437 | 33,358 | -79 |
+| Mono Map | 43,322 | 43,297 | -25 |
+| Mono Set | 43,213 | 43,107 | -106 |
+| Mono Linux explicit | 27,646 | 27,832 | +186 |
+| Mono macOS explicit | 27,801 | 27,997 | +196 |
+
+All non-Unity and explicit IL2CPP sizes remain unchanged, as do scratch bytes,
+ABI read capacity, and initial memory pages across all 38 fixtures. Automatic
+Unity builds drop the legacy Mono family tables and detection probes. Their
+replacement selects measured profiles by identity or platform/library/width and
+player patch. The final macOS path validates identity architecture before
+instruction discovery; its selected descriptor survives that asynchronous walk.
+The early intermediate automatic Lunistice measurement was 99,807 bytes before
+that correction; 101,781 is the verified checkpoint.
+
+Explicit Windows Mono fixtures shrink by 25–106 bytes. The two explicit Unix
+fixtures grow by less than 200 bytes with the complete descriptor, runtime-library
+selection, and profile-width checks. They retain only their own platform's
+assembly-export reader, with no identity catalog or player-version discovery.
+No general compiler optimization or measurement-pipeline change was made.
+
+Validation includes 26 registered Mono scenarios, 28 selected managed scenarios
+(with the nested-metadata matrix separately rerun after removing an obsolete
+fallback-only case), both maintained Mono example ports, all seven private
+metadata adapter suites in Debug and Release, eight focused compiler checks,
+reference/completion checks, reproducible importer verification, formatting,
+and Lunistice base/DLC fixtures. Native Linux/macOS game testing was not done.
+The source, Wasm, reports and hashes are frozen in
+`target/asr-followup/02-mono-profiles/`; the new game-test checkpoint awaits the user.

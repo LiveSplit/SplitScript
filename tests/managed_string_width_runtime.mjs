@@ -1,12 +1,11 @@
 import {writeManagedObjectHeader} from './support/managed_type_fixture.mjs';
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { SplitScriptHost } from "./support/splitscript_host.mjs";
 import { createMonoPeFixture } from "./support/mono_pe_fixture.mjs";
 import { createIl2cppPeFixture } from "./support/il2cpp_pe_fixture.mjs";
 
 const [wasmPath, observeErrors] = process.argv.slice(2);
-const profiles = JSON.parse(await readFile(new URL("./fixtures/mono-pe-profiles.json", import.meta.url)));
+import {monoPeProfiles as profiles} from './support/mono_profile_catalog.mjs';
 let cases = 0;
 const modes = ["empty", "ascii", "embedded NUL", "pair", "high surrogate", "low surrogate", "short text",
     "read budget", "negative length", "unreadable length", "unreadable payload", "null string", "null optional",

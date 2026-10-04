@@ -1,12 +1,11 @@
 import {writeVectorElementType} from './support/managed_type_fixture.mjs';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { SplitScriptHost } from './support/splitscript_host.mjs';
 import { createMonoPeFixture } from './support/mono_pe_fixture.mjs';
 import { createIl2cppPeFixture } from './support/il2cpp_pe_fixture.mjs';
 const [wasm, backend] = process.argv.slice(2);
 const mono = backend === 'mono';
-const profiles = JSON.parse(await readFile(new URL('./fixtures/mono-pe-profiles.json', import.meta.url)));
+import {monoPeProfiles as profiles} from './support/mono_profile_catalog.mjs';
 const typeModes = ['element null', 'element unreadable', 'element unsupported', 'element overflow', 'items class', 'items string', 'items multidimensional array', 'items generic',
     'size unsigned', 'size long', 'null items type', 'null size type', 'unreadable type pointer',
     'unreadable type kind', 'overflowing type'];

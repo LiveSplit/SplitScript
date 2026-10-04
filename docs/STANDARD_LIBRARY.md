@@ -339,43 +339,44 @@ state Unity ["game.exe"] {
 `state Unity` automatically distinguishes supported Mono and IL2CPP backends.
 Prefer this form unless the exact target layout is already known and automatic
 detection is inappropriate. Such a target may select
-`Unity.mono(MonoVersion.V1)`, `Unity.mono(MonoVersion.V1Cattrs)`,
-`Unity.mono(MonoVersion.V2)`, `Unity.mono(MonoVersion.V3)`, or an IL2CPP layout
+`Unity.mono(MonoProfile.unity5_0_0f4WindowsMonoX64())`, `Unity.mono(MonoProfile.unity2017_4_6f1WindowsMonoX64())`,
+`Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())`, `Unity.mono(MonoProfile.unity2021_2_0f1WindowsMonoBdwgcX64())`, or an IL2CPP layout
 such as `Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())` in the state header. These selectors configure the
 provider; they are not callable discovery functions.
 
-For Mono, `Unity.mono(...)` selects Windows PE32/PE64 layouts.
-`Unity.monoLinux(MonoVersion.V3)` selects Linux x86-64, and
-`Unity.monoMac(MonoVersion.V3)` selects macOS x86-64/ARM64. Each accepts the four
-Mono families and uses that platform's layout facts. Explicit family selection
-omits binary identity catalogs, UnityPlayer version detection, and discovery for
-other platforms. macOS still selects its instruction scanner from the mapped
-runtime's CPU type. Use automatic selection when the family is unknown.
+For Mono, `Unity.mono(profile)` selects Windows PE32/PE64 discovery,
+`Unity.monoLinux(profile)` selects Linux x86-64, and `Unity.monoMac(profile)`
+selects macOS x86-64/ARM64. Supply a measured `MonoProfile` constructor for the
+platform, runtime library, and pointer width, or a complete custom descriptor.
+For example, `MonoProfile.unity2021_2_20f1LinuxMonoBdwgcX64()` describes a measured
+Linux BDWGC runtime. Explicit selection omits binary identity catalogs,
+player-version detection, and discovery for other platforms. macOS chooses its
+instruction scanner from the mapped runtime's CPU type.
 
-IL2CPP profiles contain complete measured layouts, with x86 and x64 factories
-for 11 Unity releases. Automatic selection reads all four numeric file-version
-components from `UnityPlayer.dll`, prefers an exact match at the target width,
-then selects the newest measured major/minor family not newer than the target
-(or the oldest profile when the target predates the catalog). The runtime log
-names both the player version and selected profile. Explicit selection checks
-the GameAssembly pointer width and omits player-version lookup and the catalog.
+Automatic Mono selection first checks the runtime's PDB GUID/age, ELF build ID,
+or Mach-O UUID. The catalogs contain 14 Windows builds, four Linux builds, and
+two macOS identities sharing one layout. An exact identity must match the runtime
+library and architecture. Linux consults the player's build ID only when the
+runtime has no readable ID. Missing or unknown identities use the nearest
+measured version at or before the player version, within the same platform,
+library, and width. Windows rejects versions before its first compatible sample;
+Linux and macOS use their oldest compatible sample. Versions come from the
+UnityPlayer module, or the main executable for embedded-engine games.
 
-For a separately measured player, construct an `Il2CppProfile` struct literal
-with every field supplied. Optional unknown facts must be `None`; offsets are
-never filled in from another profile. A provider argument may call a constructor
-function whose body only returns a value composed from constant inputs. Debug
-builds check descriptor offsets, alignment, and field strides before metadata
-scanning. Release omits these authoring checks. Both profiles reject target
-pointer-width mismatches and retain checked memory reads and bounded traversal.
+IL2CPP profiles contain complete measured layouts, with x86 and x64 constructors
+at eight layout boundaries. Automatic selection reads `UnityPlayer.dll`'s file
+version and selects the latest supported `(major, minor, patch)` boundary at the
+target width, ignoring the fourth component. Versions below 2018.1 are unsupported.
+Explicit selection checks the GameAssembly pointer width and omits player-version
+lookup and the catalog.
 
-On Windows, automatic Mono selection first matches the runtime DLL's PDB GUID
-and age against 26 measured profiles and verifies its pointer width. Missing,
-unknown, or unreadable identities fall back to family detection: class metadata
-distinguishes the two old `mono.dll` families, and the UnityPlayer file version
-distinguishes modern V2/V3. Selection reports its route in the runtime log.
-Explicit Mono selectors skip PDB discovery and the measured-build table. All four
-families support 32-bit and 64-bit metadata and static fields; managed string
-payloads still require the forthcoming width-aware reader migration.
+For a separately measured player, construct a `MonoProfile` or `Il2CppProfile`
+struct literal with every field supplied. Optional unknown facts must be `None`;
+offsets are never filled in from another profile. A provider argument may call
+a constructor function whose body only returns a value composed from constant
+inputs. Both backends retain checked memory reads and bounded traversal.
+IL2CPP additionally checks descriptor offsets, alignment, and field strides in
+debug builds. Managed strings and collections use the selected pointer width.
 
 The same provider exposes `unity: UnityContext` as a read-only,
 attachment-scoped value. Its [`UnityContext.scenes`](field@UnityContext.scenes)

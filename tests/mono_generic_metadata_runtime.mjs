@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { SplitScriptHost } from "./support/splitscript_host.mjs";
 import { createMonoPeFixture } from "./support/mono_pe_fixture.mjs";
 
 const [wasmPath] = process.argv.slice(2);
-const profiles = JSON.parse(await readFile(new URL("./fixtures/mono-pe-profiles.json", import.meta.url)));
+import {monoPeProfiles as profiles} from './support/mono_profile_catalog.mjs';
 let cases = 0;
 for (const version of ["V2", "V3"]) for (const width of [32, 64]) {
     for (const mode of ["direct", "inherited", "null descriptor", "null definition", "unreadable kind", "negative count", "excessive count", "cycle"]) {

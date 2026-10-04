@@ -9,7 +9,7 @@ The maintained port maps those semantics directly:
 
 | Legacy ASL | SplitScript |
 | --- | --- |
-| `state("ARTIFICIAL")` | `state Unity.mono(MonoVersion.V2) ["ARTIFICIAL.exe"]` because the current Wasm runtime attaches by complete executable name |
+| `state("ARTIFICIAL")` | `state Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64()) ["ARTIFICIAL.exe"]` because the current Wasm runtime attaches by complete executable name |
 | `vars.Helper.TryLoad` Mono callback | the generated Unity provider preparation phase |
 | `mono.Make<T>("AutoSplitterData", field)` | static fields declared on the `AutoSplitterData` managed class schema |
 | `TimeSpan.FromSeconds` | `Duration.fromSeconds` |
@@ -21,12 +21,12 @@ The private provider implementation is source-defined in
 global from the exported function, finds `Assembly-CSharp`, traverses Mono's
 class cache and field metadata, and resolves the static-data table. Generated
 state expressions read `AutoSplitterData.inGameTime`, `levelId`, and
-`isRunning` directly. The port selects `MonoVersion.V2` explicitly; automatic
+`isRunning` directly. The port selects `MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64()` explicitly; automatic
 layout detection would obscure a target-memory assumption that should remain
 auditable.
 
 The deterministic fixture constructs a minimal PE32+ export table and a sparse
-Mono V2 metadata graph. It proves that the real compiled Wasm discovers all
+Windows Mono BDWGC 2017.2 metadata graph. It proves that the real compiled Wasm discovers all
 three static fields, starts when `isRunning` rises, splits when `levelID`
 increases during a run, resets when `isRunning` falls, forwards fractional game
 time, and pauses game time through `isLoading`. It runs with the full repository
@@ -36,7 +36,7 @@ verification matrix:
 cargo xtask check
 ```
 
-The fixture proves the V2 PE64 static-field path used by this port. It does not
-claim coverage for V3, older V1 layouts, 32-bit Mono, ELF/Mach-O modules,
-instance fields, or managed object/string traversal; those remain explicit
-follow-up families driven by maintained ports.
+The fixture proves the 2017.2 PE64 static-field path used by this port. It does not
+claim coverage for other Mono profiles, 32-bit Mono, ELF/Mach-O modules,
+instance fields, or managed object/string traversal. Those have separate
+runtime fixtures.

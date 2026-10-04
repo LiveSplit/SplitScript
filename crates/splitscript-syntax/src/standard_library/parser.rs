@@ -1685,7 +1685,7 @@ stateProvider Unity as process {
     ///
     /// Skips runtime-version auto-detection.
     @prepare(Print)
-    selector mono(version: MonoVersion),
+    selector mono(version: MonoProfile),
 }
 "#;
         let library = parse(source).expect("source should parse");
@@ -1740,7 +1740,7 @@ stateProvider Unity as process {
         assert_eq!(provider.selectors[1].name, "mono");
         assert_eq!(
             provider.selectors[1].parameters[0].ty.to_string(),
-            "MonoVersion"
+            "MonoProfile"
         );
     }
 }

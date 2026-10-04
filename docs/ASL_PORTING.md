@@ -1499,12 +1499,13 @@ state Unity ["game.exe"] {
 ```
 
 The automatic [`Unity`] selector chooses a supported backend from the loaded
-modules. Select `Unity.mono(MonoVersion.V2)` or `Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())` after the
+modules. Select `Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())` or `Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())` after the
 [`state`] keyword only when the target's exact metadata layout is known and
-automatic detection is inappropriate. [`MonoVersion.V3`] selects the Unity
-2021.2-and-newer Windows Mono family; `V2` selects the preceding modern family.
-For Linux x86-64 use `Unity.monoLinux(MonoVersion.V3)`, and for macOS Intel/ARM64
-use `Unity.monoMac(MonoVersion.V3)`, choosing the family verified for the game.
+automatic detection is inappropriate. `MonoProfile.unity2021_2_0f1WindowsMonoBdwgcX64()` describes a measured
+64-bit Windows BDWGC layout. For Linux x86-64 use
+`Unity.monoLinux(MonoProfile.unity2021_2_20f1LinuxMonoBdwgcX64())`, and for macOS
+Intel/ARM64 use `Unity.monoMac(MonoProfile.unity6000_5_10f1MacosMonoBdwgc())`.
+Choose the measured platform, library, and pointer width verified for the game.
 These selectors use platform-specific offsets and need no UnityPlayer or binary
 identity lookup. They omit discovery code for the other platforms.
 

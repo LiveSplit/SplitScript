@@ -1136,7 +1136,7 @@ fn managed_inline_arrays_freeze_without_object_walk_helpers() {
 fn unused_managed_collections_retain_no_reader_or_budget() {
     for selector in [
         "Unity.il2cpp(Il2CppProfile.unity2022_2_0f1X64())",
-        "Unity.mono(MonoVersion.V2)",
+        "Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())",
     ] {
         let compile = |unused: &str| {
             let source = format!(
@@ -1945,7 +1945,10 @@ fn managed_error_paths_follow_observed_payloads() {
 #[test]
 fn collection_storage_resolvers_follow_the_selected_backend() {
     for (selector, mono) in [
-        ("Unity.mono(MonoVersion.V2)", true),
+        (
+            "Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())",
+            true,
+        ),
         ("Unity.il2cpp(Il2CppProfile.unity2022_2_0f1X64())", false),
     ] {
         for collection in [
@@ -2030,7 +2033,10 @@ fn collection_storage_resolvers_follow_the_selected_backend() {
 #[test]
 fn recursive_collection_contracts_retain_only_reachable_metadata_adapters() {
     for (selector, mono) in [
-        ("Unity.mono(MonoVersion.V2)", true),
+        (
+            "Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())",
+            true,
+        ),
         ("Unity.il2cpp(Il2CppProfile.unity2022_2_0f1X64())", false),
     ] {
         for (source_type, list, map, set, array) in [

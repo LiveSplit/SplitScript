@@ -1,12 +1,11 @@
 import {writeManagedObjectHeader} from './support/managed_type_fixture.mjs';
 import {writeManagedArrayType} from './support/managed_type_fixture.mjs';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { SplitScriptHost } from './support/splitscript_host.mjs';
 import { createMonoPeFixture } from './support/mono_pe_fixture.mjs';
 import { createIl2cppPeFixture } from './support/il2cpp_pe_fixture.mjs';
 const [wasm] = process.argv.slice(2);
-const profiles = JSON.parse(await readFile(new URL('./fixtures/mono-pe-profiles.json', import.meta.url)));
+import {monoPeProfiles as profiles} from './support/mono_profile_catalog.mjs';
 let cases = 0;
 for (const mono of [true, false]) for (const width of [32, 64]) {
     for (const mode of Array.from({length:25}, (_, i) => i+1)) {

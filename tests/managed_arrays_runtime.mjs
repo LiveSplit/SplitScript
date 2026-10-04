@@ -1,12 +1,11 @@
 import {writeManagedObjectHeader} from './support/managed_type_fixture.mjs';
 import {writeManagedArrayType, writeManagedClassType} from './support/managed_type_fixture.mjs';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { SplitScriptHost } from './support/splitscript_host.mjs';
 import { createMonoPeFixture } from './support/mono_pe_fixture.mjs';
 import { createIl2cppPeFixture } from './support/il2cpp_pe_fixture.mjs';
 const [wasm] = process.argv.slice(2);
-const profiles = JSON.parse(await readFile(new URL('./fixtures/mono-pe-profiles.json', import.meta.url)));
+import {monoPeProfiles as profiles} from './support/mono_profile_catalog.mjs';
 let cases = 0;
 for (const mono of [true, false]) for (const width of [32, 64]) {
     for (const mode of ['nominal empty mismatch', 'nominal empty cycle', 'nominal empty unreadable', 'nominal empty derived', 'repair nested metadata', 'cached metadata', 'wrong element kind', 'wrong empty nested kind', 'wrong inline width', 'wrong depth', 'non-array class', 'unreadable class', 'type cycle', 'type depth overflow', 'compatible class replacement', 'torn class', 'seed', 'mutate', 'replace', 'empty', 'null array', 'null row', 'null element', 'null leaf', 'bounds', 'unreadable header', 'unreadable slot', 'unreadable child', 'failed sibling', 'cycle', 'count overflow', 'address overflow', 'shared element budget', 'inline element budget']) {

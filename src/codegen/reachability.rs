@@ -1610,7 +1610,10 @@ mod tests {
                 "Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())",
                 StdlibTypeId::MonoModule,
             ),
-            ("Unity.mono(MonoVersion.V2)", StdlibTypeId::UnityModule),
+            (
+                "Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())",
+                StdlibTypeId::UnityModule,
+            ),
         ] {
             let source = format!(
                 "image \"Assembly-CSharp\" {{ class Probe {{ static i32 value; }} }}\n\

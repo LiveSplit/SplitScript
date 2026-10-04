@@ -9,6 +9,10 @@ const layouts = {
         32: [0x40, 0x2a0, 0x24, 0x34, 0x38, 0x78, 0xa8, 0x68, 0xac, 0xc],
         64: [0x58, 0x3d0, 0x30, 0x50, 0x58, 0xb0, 0x100, 0x9c, 0x108, 0x18],
     },
+    EarlyBdwgc: {
+        32: [0x44, 0x340, 0x24, 0x30, 0x34, 0x78, 0xa4, 0x64, 0xa8, 0x3c],
+        64: [0x60, 0x4a8, 0x30, 0x48, 0x50, 0xb0, 0xf8, 0x94, 0x100, 0x5c],
+    },
     V2: {
         32: [0x44, 0x354, 0x20, 0x2c, 0x30, 0x60, 0x84, 0xa4, 0xa8, 0x38],
         64: [0x60, 0x4c0, 0x30, 0x48, 0x50, 0x98, 0xd0, 0x100, 0x108, 0x5c],
@@ -25,7 +29,7 @@ export function codeViewGuid(canonical) {
 }
 
 export function createMonoPeFixture({ version, width, guid, age = 1, exact = true,
-    signatureVariant = 0, falseCandidate = false, exportOffset = 0x500, playerVersion } = {}) {
+    signatureVariant = 0, falseCandidate = false, exportOffset = 0x500, playerVersion, playerAsMain = false, runtimeLibrary } = {}) {
     const pointerBytes = width / 8;
     const wide = width === 64;
     const old = version === "V1" || version === "V1Cattrs";
@@ -97,7 +101,7 @@ export function createMonoPeFixture({ version, width, guid, age = 1, exact = tru
     int(managedImage + BigInt(classCache + (wide ? 0x18 : 0xc)), 1);
     ptr(managedImage + BigInt(classCache + (wide ? 0x20 : 0x14)), table);
     ptr(table, klass); ptr(klass + BigInt(parent), 0); ptr(klass + BigInt(next), 0);
-    if (!old) write(klass + BigInt(version === "V2" ? (wide ? 0x2a : 0x1e) : (wide ? 0x1b : 0xf)), Uint8Array.of(1));
+    if (!old && version !== "EarlyBdwgc") write(klass + BigInt(version === "V2" ? (wide ? 0x2a : 0x1e) : (wide ? 0x1b : 0xf)), Uint8Array.of(1));
     ptr(klass + BigInt(name), 0x22000n); ptr(klass + BigInt(namespace), 0x23000n);
     if (version === "V1Cattrs") ptr(klass + BigInt(wide ? 0x48 : 0x30), managedImage);
     string(0x22000n, "ProfileProbe"); string(0x23000n, "");
@@ -108,7 +112,7 @@ export function createMonoPeFixture({ version, width, guid, age = 1, exact = tru
     if (old) ptr(vtable + BigInt(size), statics);
     else {
         int(klass + BigInt(size), 3);
-        const slots = version === "V2" ? (wide ? 0x40 : 0x28) : (wide ? 0x48 : 0x2c);
+        const slots = version === "EarlyBdwgc" ? (wide ? 0x40 : 0x24) : version === "V2" ? (wide ? 0x40 : 0x28) : (wide ? 0x48 : 0x2c);
         ptr(vtable + BigInt(slots + 3 * pointerBytes), statics);
     }
     int(statics + 0x10n, 42);
@@ -125,6 +129,7 @@ export function createMonoPeFixture({ version, width, guid, age = 1, exact = tru
         word(0x27e, 1); dword(0x284, 0xa0); dword(0x2a0, 0x300);
         dword(0x328, 0xfeef04bd);
         word(0x330, playerVersion[1]); word(0x332, playerVersion[0]);
+        word(0x336, playerVersion[2] ?? 0); word(0x334, playerVersion[3] ?? 0);
     }
     let reads = 0;
     return { base, image, assemblies, memory, version, width,
@@ -132,8 +137,8 @@ export function createMonoPeFixture({ version, width, guid, age = 1, exact = tru
         process: {
             pointerSize: pointerBytes,
             modules: {
-                [old ? "mono.dll" : "mono-2.0-bdwgc.dll"]: { address: base, size: BigInt(image.length) },
-                ...(playerVersion ? { "UnityPlayer.dll": { address: playerBase, size: BigInt(player.length) } } : {}),
+                [runtimeLibrary ?? (old ? "mono.dll" : "mono-2.0-bdwgc.dll")]: { address: base, size: BigInt(image.length) },
+                ...(playerVersion ? { [playerAsMain ? "game.exe" : "UnityPlayer.dll"]: { address: playerBase, size: BigInt(player.length) } } : {}),
             },
             ranges: [{ address: base, bytes: image, flags: 5n }],
             read({ address, length, outputPointer, host }) {

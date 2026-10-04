@@ -1,13 +1,12 @@
 import {writeIl2cppPlainType} from './support/managed_type_fixture.mjs';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { SplitScriptHost } from './support/splitscript_host.mjs';
 import { createMonoPeFixture } from './support/mono_pe_fixture.mjs';
 import { createIl2cppPeFixture } from './support/il2cpp_pe_fixture.mjs';
 
 const [wasm, backend] = process.argv.slice(2);
 const mono = backend === 'mono';
-const profiles = JSON.parse(await readFile(new URL('./fixtures/mono-pe-profiles.json', import.meta.url)));
+import {monoPeProfiles as profiles} from './support/mono_profile_catalog.mjs';
 const modes = ['ordinary entry class', 'derived', 'direct', 'renamed', 'reversed members', 'signed hash', 'entry boundary',
     'wrong namespace', 'wrong name', 'cycle', 'missing buckets', 'missing backing', 'missing count',
     'missing member', 'duplicate field', 'duplicate member', 'outer overlap', 'inner overlap',

@@ -256,7 +256,8 @@ runtime fixtures; add all new runtime scenarios to `src/bin/xtask.rs`.
 At the start, `tests/baselines/unity.json` recorded **26,151 bytes explicit /
 109,217 bytes automatic** for Lunistice with `release-size-optimized-wasm`.
 Its compiler stamp was `0a0686da94e1`. Step 0 reproduced those measurements
-exactly at `bff00fe`; step 1 now records **26,142 / 108,592 bytes**.
+exactly at `bff00fe`; step 1 records **26,142 / 108,592 bytes**, and step 2
+records **26,142 / 101,781 bytes**.
 The old 32,121-byte result used an earlier output pipeline and is historical.
 Do not reset the new budget upward to it or compare different pipelines.
 
@@ -327,3 +328,34 @@ synthetic profile fixtures must not be presented as that live-game coverage.
 The next commit-sized slice is step 2 (Mono profiles), followed by discovery,
 scenes, scanner changes, and final verification. No optimization project was
 added to the remaining scope.
+
+## Completed checkpoint: step 2 — Mono profiles
+
+Replaced `MonoVersion` and all family factories/detection probes with complete
+public `MonoProfile` descriptors. The importer pins the same final ASR revision
+and reproduces 14 Windows builds, four Linux builds, and two macOS identities
+sharing one profile. Callers select measured constructors or custom descriptors;
+there are no compatibility aliases or migration diagnostics.
+
+Automatic selection validates exact identity against library/architecture first,
+then uses platform/library/width-specific three-part version selection. Windows
+rejects players below its first compatible sample; Unix retains oldest-sample
+fallback. Version discovery supports UnityPlayer and embedded main executables,
+including bounded Unix version-string parsing. Static storage follows the runtime
+library rather than a stored version tag. Explicit selectors omit automatic
+catalogs, identity readers, player version lookup, and other platforms.
+
+Verification covers all measured identities, 2017.1 BDWGC, Windows patch boundaries
+and the 2018.1 reversion/restoration, width/library rejection, identity precedence,
+Unix oldest fallback, malformed strings, embedded executables, cancellation and
+reattachment. Explicit x86/x64, Linux/macOS and custom-profile runtime fixtures
+pass. The independent fixture memory shapes retain test-only labels; no runtime
+family API or fallback offset table remains. Obsolete tests for unmeasured macOS
+family factories were removed; custom descriptors support separately measured
+layouts.
+
+The checkpoint is `target/asr-followup/02-mono-profiles/`. See `BASELINES.md` for
+size measurements. Coverage is synthetic; no native Linux/macOS game was run.
+Nested managed values and snapshots are unchanged. The next bounded slice is
+step 3: replace IL2CPP signature/global-metadata discovery with the new export
+walk and remove its predecessor.

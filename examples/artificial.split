@@ -8,7 +8,7 @@ image "Assembly-CSharp" {
     }
 }
 
-state Unity.mono(MonoVersion.V2) ["ARTIFICIAL.exe"] {
+state Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64()) ["ARTIFICIAL.exe"] {
     /// Total in-game time reported by the game.
     inGameTime: f64 = AutoSplitterData.inGameTime?;
     /// Identifier of the currently active level.

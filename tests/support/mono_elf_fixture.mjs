@@ -7,7 +7,7 @@ const layouts = {
 };
 export function createMonoElfFixture({ version = 'V3', runtimeId, playerId, playerVersion,
     malformedId = false, falseCandidate = false, machine = 62, elfClass = 2,
-    signature = true, exportPresent = true, backward = false } = {}) {
+    signature = true, exportPresent = true, backward = false, playerAsMain = false, runtimeLibrary } = {}) {
     const base = 0x100001000n, playerBase = 0x500000n;
     const elf = (base, identity) => {
         const bytes = new Uint8Array(0x2000), view = new DataView(bytes.buffer);
@@ -79,8 +79,8 @@ export function createMonoElfFixture({ version = 'V3', runtimeId, playerId, play
     return {runtime, player, get reads() {return reads;}, get playerReads() {return playerReads;},
         process: {
             modules: {
-                [old ? 'libmono.so' : 'libmonobdwgc-2.0.so']: {address: base, size: BigInt(runtime.bytes.length)},
-                ...(hasPlayer ? {'UnityPlayer.so': {address: playerBase, size: BigInt(player.bytes.length)}} : {}),
+                [runtimeLibrary ?? (old ? 'libmono.so' : 'libmonobdwgc-2.0.so')]: {address: base, size: BigInt(runtime.bytes.length)},
+                ...(hasPlayer ? {[playerAsMain ? 'game.exe' : 'UnityPlayer.so']: {address: playerBase, size: BigInt(player.bytes.length)}} : {}),
             },
             read({address, length, outputPointer, host}) {
                 reads++;

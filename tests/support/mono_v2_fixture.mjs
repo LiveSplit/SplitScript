@@ -89,6 +89,7 @@ export function createMonoV2Fixture({ className, fields, parent }) {
     writeU64(link + 8n, 0n);
     writeU64(assembly + 0x10n, assemblyName);
     writeU64(assembly + 0x60n, imageAddress);
+    writeU64(imageAddress + 0x28n, assemblyName);
     writeUtf8(assemblyName, "Assembly-CSharp");
 
     const classCache = imageAddress + 0x4c0n;

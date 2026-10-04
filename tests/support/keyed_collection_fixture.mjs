@@ -1,8 +1,7 @@
 import {writeIl2cppPlainType} from './managed_type_fixture.mjs';
-import { readFile } from 'node:fs/promises';
 import { createMonoPeFixture } from './mono_pe_fixture.mjs';
 import { createIl2cppPeFixture } from './il2cpp_pe_fixture.mjs';
-const profiles = JSON.parse(await readFile(new URL('../fixtures/mono-pe-profiles.json', import.meta.url)));
+import {monoPeProfiles as profiles} from './mono_profile_catalog.mjs';
 // Independent runtime ABI facts; profile JSON selects only the module identity.
 const layouts = {
     V1Cattrs: {32:[0x34,0x38,0x24,0x78,0x68,null,null],64:[0x50,0x58,0x30,0xb0,0x9c,null,null]},

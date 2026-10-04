@@ -354,7 +354,7 @@ fn release_long_gc_literals_use_demanded_passive_data() {
 fn flat_schema_names_omit_nested_matching_and_unused_nested_declarations() {
     for provider in [
         "Unity",
-        "Unity.mono(MonoVersion.V2)",
+        "Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())",
         "Unity.il2cpp(Il2CppProfile.unity2022_2_0f1X64())",
     ] {
         let source = format!(
@@ -408,12 +408,25 @@ fn flat_schema_names_omit_nested_matching_and_unused_nested_declarations() {
 }
 
 #[test]
-fn explicit_mono_families_exclude_build_identity_discovery() {
-    for selector in ["mono", "monoLinux", "monoMac"] {
-        for family in ["V1", "V1Cattrs", "V2", "V3"] {
+fn explicit_mono_profiles_exclude_build_identity_discovery() {
+    let catalogs = [
+        ("mono", include_str!("../fixtures/mono-pe-profiles.json")),
+        (
+            "monoLinux",
+            include_str!("../fixtures/mono-elf-profiles.json"),
+        ),
+        (
+            "monoMac",
+            include_str!("../fixtures/mono-mach-profiles.json"),
+        ),
+    ];
+    for (selector, catalog) in catalogs {
+        let catalog: serde_json::Value = serde_json::from_str(catalog).unwrap();
+        for profile in catalog["builds"].as_array().unwrap() {
+            let method = profile["method"].as_str().unwrap();
             let source = include_str!("../mono_profiles.split").replace(
                 "state Unity",
-                &format!("state Unity.{selector}(MonoVersion.{family})"),
+                &format!("state Unity.{selector}(MonoProfile.{method}())"),
             );
             let (wasm, report) = release_emission(&source);
             Validator::new_with_features(WasmFeatures::all())
@@ -421,40 +434,32 @@ fn explicit_mono_families_exclude_build_identity_discovery() {
                 .unwrap();
             for name in report.function_names() {
                 for excluded in [
-                    "MonoLayoutForBuild",
-                    "MonoLayoutBuild",
-                    "MonoLayoutForLinuxBuild",
-                    "MonoLayoutLinuxBuild",
-                    "MonoLayoutForMacBuild",
-                    "MonoLayoutMacBuild",
+                    "MonoProfileForBuild",
+                    "MonoProfileForLinuxBuild",
+                    "MonoProfileForMacBuild",
+                    "MonoProfileSelect",
                     "ModulePeDebugId",
                     "ModuleElfBuildId",
                     "ModuleMachUuid",
-                    "DetectUnixVersion",
-                    "DetectMonoVersion",
-                    "DetectOldLayout",
+                    "PlayerVersion",
                     "Il2Cpp",
                 ] {
                     assert!(
                         !name.contains(excluded),
-                        "explicit {selector}/{family} retained {name}"
+                        "explicit {method} retained {name}"
                     );
                 }
             }
-            for (platform, export, layouts) in [
-                ("mono", "ModulePeExport", "MonoLayoutForVersion"),
-                ("monoLinux", "ModuleElfExport", "MonoLayoutForLinuxVersion"),
-                ("monoMac", "ModuleMachExport", "MonoLayoutForMacVersion"),
+            for (platform, export) in [
+                ("mono", "ModulePeExport"),
+                ("monoLinux", "ModuleElfExport"),
+                ("monoMac", "ModuleMachExport"),
             ] {
-                for name in [export, layouts] {
-                    assert_eq!(
-                        report
-                            .function_names()
-                            .any(|function| function.contains(name)),
-                        selector == platform,
-                        "wrong platform dependency {name} for {selector}/{family}"
-                    );
-                }
+                assert_eq!(
+                    report.function_names().any(|name| name.contains(export)),
+                    selector == platform,
+                    "wrong platform dependency {export} for {method}"
+                );
             }
             for player in [
                 "UnityPlayer.dll",
@@ -464,7 +469,7 @@ fn explicit_mono_families_exclude_build_identity_discovery() {
             ] {
                 assert!(
                     !contains_string_literal(&wasm, player.as_bytes()),
-                    "explicit {selector}/{family} retained {player}"
+                    "explicit {method} retained {player}"
                 );
             }
         }
@@ -473,7 +478,7 @@ fn explicit_mono_families_exclude_build_identity_discovery() {
     assert!(
         report
             .function_names()
-            .any(|name| name.contains("MonoLayoutForBuild"))
+            .any(|name| name.contains("MonoProfileForBuild"))
     );
 }
 
@@ -504,7 +509,7 @@ fn binary_identity_readers_follow_the_requested_format() {
 fn managed_metadata_demand_ignores_dead_and_debug_reads() {
     for provider in [
         "Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())",
-        "Unity.mono(MonoVersion.V2)",
+        "Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())",
         "Unity",
     ] {
         let source = format!(
@@ -566,7 +571,7 @@ fn managed_metadata_demand_ignores_dead_and_debug_reads() {
 fn grouped_field_binding_uses_only_demanded_fields() {
     for provider in [
         "Unity.il2cpp(Il2CppProfile.unity2022_2_0f1X64())",
-        "Unity.mono(MonoVersion.V2)",
+        "Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())",
         "Unity",
     ] {
         let source = |extra: &str, reads: &str| {
@@ -636,7 +641,7 @@ fn unused_range_types_do_not_change_wasm() {
 fn grouped_conditional_field_binding_prunes_unused_slots() {
     for provider in [
         "Unity.il2cpp(Il2CppProfile.unity2022_2_0f1X64())",
-        "Unity.mono(MonoVersion.V2)",
+        "Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())",
         "Unity",
     ] {
         let source = |extra: &str| {
@@ -688,7 +693,7 @@ fn grouped_conditional_field_binding_prunes_unused_slots() {
 #[test]
 fn class_verification_follows_reachable_snapshots_and_live_reads() {
     for selector in [
-        "Unity.mono(MonoVersion.V2)",
+        "Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())",
         "Unity.il2cpp(Il2CppProfile.unity2022_2_0f1X64())",
         "Unity",
     ] {
@@ -955,7 +960,10 @@ fn release_managed_report_excludes_unused_strings_and_opposite_backend() {
     };
     for (provider, excluded) in [
         ("Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())", "Mono"),
-        ("Unity.mono(MonoVersion.V2)", "Il2Cpp"),
+        (
+            "Unity.mono(MonoProfile.unity2017_2_0f1WindowsMonoBdwgcX64())",
+            "Il2Cpp",
+        ),
     ] {
         let ordinary = compile(provider, "", "value");
         let unused = compile(provider, "static String text;", "value");
