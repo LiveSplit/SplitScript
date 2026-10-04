@@ -1,0 +1,6 @@
+state Unity ["game.exe"] {
+    scene = unity.scenes.active();
+    loaded = unity.scenes.loaded();
+    rootName = unity.scenes.active()?.find("World")?.name();
+}
+whileAttached { print(`{current.scene.name}:{current.loaded.length()}:{current.rootName}`) }

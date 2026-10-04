@@ -1496,60 +1496,66 @@ namespace Unity {
         return await MonoModule.discover(profile)
     }
 
+    // Keep fallible header reads synchronous so attachment has one retry edge.
+    private fn sceneProfile(module: Module) -> UnitySceneProfile! {
+        let magic = process.read<u32>(module.boundedAddress(0, 4)?)?
+        if (magic & 0xffff) == 0x5a4d {
+            return UnitySceneProfile.select(module.fileVersion()?, module.pointerSize()?)
+        }
+        let supported = if magic == 0x464c457f {
+            let format = process.read<[u8; 2]>(module.boundedAddress(4, 2)?)?
+            let machine = process.read<u16>(module.boundedAddress(18, 2)?)?
+            format[0] == 2 && format[1] == 1 && machine == 62
+        } else if magic == 0xfeedfacf {
+            process.read<u32>(module.boundedAddress(4, 4)?)? == 0x1000007
+        } else { false }
+        if !supported { throw "Unity native scenes require Windows x86/x64 or a Unix x64 player" }
+        return UnitySceneProfile.unixX64()
+    }
+
     // Discovers Unity's native scene manager for the provider context.
     private fn sceneManager() -> async UnityScenes {
-        let unityPlayer = retry {
-            process.loadedModule("UnityPlayer.dll")
-                else process.loadedModule("UnityPlayer.so")
-                else process.loadedModule("UnityPlayer.dylib")
-                else throw "UnityPlayer is not loaded yet"
-        }
-
-        let isPortableExecutable = retry process.read<u16>(unityPlayer.address) == 0x5a4d
-        let pointerSize = if isPortableExecutable {
-            retry unityPlayer.pointerSize()
-        } else {
-            PointerSize.Bit64
-        }
-
-        let managerPointer = match pointerSize {
-            PointerSize.Bit64 => {
-                let signature = if isPortableExecutable {
-                    sig"48 83 EC 20 4C 8B ?5 ?? ?? ?? ?? 33 F6"
+        let reported = false
+        loop {
+            let unityPlayer = process.loadedModule("UnityPlayer.dll")
+                else process.loadedModule("UnityPlayer.so") else process.loadedModule("UnityPlayer.dylib")
+                else await process.mainModule()
+            let profile = match Unity.sceneProfile(unityPlayer) {
+                Ok(profile) => profile,
+                Err(error) => {
+                    if !reported { print(error); reported = true }
+                    await nextTick()
+                    continue
+                },
+            }
+            let cursor: u64 = 0
+            let global: address? = None
+            let valid = true
+            while cursor < unityPlayer.size {
+                let at = await process.scanOnce(unityPlayer.address.add(cursor), unityPlayer.size - cursor, profile.signature) else break
+                cursor = (at as u64) - (unityPlayer.address as u64) + 1
+                let operand = unityPlayer.boundedAddress(cursor - 1 + profile.displacement, 4) else { valid = false; break }
+                let target = if profile.pointerSize == PointerSize.Bit64 {
+                    process.readRelative32(operand) else { valid = false; break }
                 } else {
-                    sig"41 54 53 50 4C 8B ?5 ?? ?? ?? ?? 41 83"
+                    (process.read<u32>(operand) else { valid = false; break }) as address
                 }
-                let instruction = await unityPlayer.scan(signature)
-                retry process.readRelative32(instruction.add(7))
-            },
-            PointerSize.Bit32 => {
-                let found = await unityPlayer.scanAny([
-                    sig"55 8B EC 51 A1 ?? ?? ?? ?? 53 33 DB",
-                    sig"53 8D 41 ?? 33 DB",
-                    sig"55 8B EC 83 EC 18 A1 ?? ?? ?? ?? 33 C9 53",
-                ])
-                match found.index {
-                    0 => retry process.read<u32>(found.address.add(5)) as address,
-                    1 => retry process.read<u32>(found.address.offset(-4)) as address,
-                    _ => retry process.read<u32>(found.address.add(7)) as address,
+                if global != None && global != Some(target) { valid = false; break }
+                global = Some(target)
+                await nextTick()
+            }
+            if valid {
+                match global {
+                    Some(at) => {
+                        let manager: address = if profile.pointerSize == PointerSize.Bit64 {
+                            (process.read<u64>(at) else 0) as address
+                        } else { (process.read<u32>(at) else 0) as address }
+                        if manager != 0 { return UnityScenes { address: manager, pointerSize: profile.pointerSize, profile } }
+                    },
+                    None => {},
                 }
-            },
-        }
-
-        let managerAddress: address = retry {
-            let address: address = match pointerSize {
-                PointerSize.Bit32 => process.read<u32>(managerPointer)? as address,
-                PointerSize.Bit64 => process.read<u64>(managerPointer)? as address,
             }
-            if address == 0 {
-                throw "Unity scene manager is not initialized yet"
-            }
-            address
-        }
-
-        return UnityScenes {
-            address: managerAddress,
-            pointerSize,
+            await nextTick()
         }
     }
 }
@@ -8521,6 +8527,56 @@ struct UnityScenes {
     /// Pointer width used by the attached Unity player.
     private pointerSize: PointerSize,
 
+    /// Measured native scene and hierarchy layout.
+    private profile: UnitySceneProfile,
+
+    private fn pointerBytes() -> u64 {
+        return if self.pointerSize == PointerSize.Bit64 { 8 } else { 4 }
+    }
+
+    private fn word(at: address) -> u64! {
+        return if self.pointerSize == PointerSize.Bit64 { process.read<u64>(at)? }
+            else { process.read<u32>(at)? as u64 }
+    }
+
+    // Prefer a valid spilled representation before interpreting inline bytes.
+    private fn path(at: address) -> String! {
+        if self.profile.pathShape == 0 { return process.readUtf8(self.pointer(at)?, 128) }
+        let field = process.read<[u8; 32]>(at)?
+        let width = self.pointerBytes() as u32
+        let pointer: u64 = 0
+        let length: u64 = 0
+        let index: u32 = 0
+        while index < width {
+            pointer |= (field[index] as u64) << ((index as u64) * 8)
+            length |= (field[index + width] as u64) << ((index as u64) * 8)
+            index += 1
+        }
+        if pointer != 0 && length <= 4096 {
+            let maximum = if length < 4096 { (length + 1) as u32 } else { 4096 }
+            match process.readUtf8(pointer as address, maximum) {
+                Ok(path) => { if path.byteLength() as u64 == length { return path } },
+                Err(_) => {},
+            }
+        }
+        let size: u32 = 0
+        if self.profile.pathShape == 2 {
+            if field[31] > 31 { throw "Unity scene inline path length is invalid" }
+            size = 31 - field[31] as u32
+        } else {
+            while size < 32 && field[size] != 0 { size += 1 }
+        }
+        if size > 31 || size < 31 && field[size] != 0 { throw "Unity scene inline path is not terminated" }
+        index = 0
+        while index < size {
+            if field[index] == 0 { throw "Unity scene inline path contains an early NUL" }
+            index += 1
+        }
+        let path = process.readUtf8(at, size + 1)?
+        if path.byteLength() != size { throw "Unity scene inline path changed during the read" }
+        return path
+    }
+
     // Reads one non-null native pointer using the attached player's width.
     private fn pointer(address: address) -> address! {
         let value: address = match self.pointerSize {
@@ -8537,36 +8593,19 @@ struct UnityScenes {
     // hierarchy. The traversal limit prevents a corrupt linked list from
     // monopolizing an update.
     private fn root(sceneAddress: address, name: String) -> UnityGameObject! {
-        let rootStorageOffset: u64 = match self.pointerSize {
-            PointerSize.Bit32 => 0x88,
-            PointerSize.Bit64 => 0xb0,
-        }
-        let pointerBytes: u64 = match self.pointerSize {
-            PointerSize.Bit32 => 4,
-            PointerSize.Bit64 => 8,
-        }
-        let first = self.pointer(sceneAddress.add(rootStorageOffset))?
-        let current = first
+        let width = self.pointerBytes()
+        let head = sceneAddress.add(self.profile.roots)
+        let current = self.pointer(head.add(width))?
         let inspected: u32 = 0
-
-        while inspected < 1024 {
-            let next = self.pointer(current)?
-            let transform = self.pointer(current.add(pointerBytes * 2))?
-            let object = UnityGameObject {
-                scenes: self,
-                transformAddress: transform,
-            }
-            if object.name()? == name {
-                return Ok(object)
-            }
-
+        while current != head && inspected < 1024 {
+            let transform = self.pointer(current.add(width * 2))?
+            let object = UnityGameObject { scenes: self, transformAddress: transform }
+            if object.name()? == name { return object }
+            current = self.pointer(current.add(width))?
             inspected += 1
-            if next == first {
-                throw "Unity root GameObject was not found"
-            }
-            current = next
         }
-        throw "Unity root GameObject traversal exceeded its safety limit"
+        if inspected == 1024 { throw "Unity root GameObject traversal exceeded its safety limit" }
+        throw "Unity root GameObject was not found"
     }
 
     private fn snapshot(sceneAddress: address) -> UnityScene! {
@@ -8574,23 +8613,7 @@ struct UnityScenes {
             throw "Unity scene address is unavailable"
         }
 
-        let buildIndexOffset: u64 = match self.pointerSize {
-            PointerSize.Bit32 => 0x70,
-            PointerSize.Bit64 => 0x98,
-        }
-        let assetPathOffset: u64 = match self.pointerSize {
-            PointerSize.Bit32 => 0x0c,
-            PointerSize.Bit64 => 0x10,
-        }
-        let pathAddress: address = match self.pointerSize {
-            PointerSize.Bit32 => process.read<u32>(sceneAddress.add(assetPathOffset))? as address,
-            PointerSize.Bit64 => process.read<u64>(sceneAddress.add(assetPathOffset))? as address,
-        }
-        if pathAddress == 0 {
-            throw "Unity scene has no asset path"
-        }
-
-        let path = process.readUtf8(pathAddress, 128)?
+        let path = self.path(sceneAddress.add(self.profile.scenePath))?
         let nameStart = match path.lastIndexOf("/") {
             Some(separator) => separator + 1,
             None => 0,
@@ -8605,7 +8628,7 @@ struct UnityScenes {
         return Ok(UnityScene {
             scenes: self,
             address: sceneAddress,
-            index: process.read<i32>(sceneAddress.add(buildIndexOffset))?,
+            index: process.read<i32>(sceneAddress.add(self.profile.buildIndex))?,
             path,
             name,
         })
@@ -8629,15 +8652,7 @@ struct UnityScenes {
     /// ```
     @mustUse("The active scene snapshot is otherwise discarded.")
     fn active() -> UnityScene! {
-        let activeSceneOffset: u64 = match self.pointerSize {
-            PointerSize.Bit32 => 0x28,
-            PointerSize.Bit64 => 0x48,
-        }
-        let sceneAddress: address = match self.pointerSize {
-            PointerSize.Bit32 => process.read<u32>(self.address.add(activeSceneOffset))? as address,
-            PointerSize.Bit64 => process.read<u64>(self.address.add(activeSceneOffset))? as address,
-        }
-        return self.snapshot(sceneAddress)
+        return self.snapshot(self.pointer(self.address.add(self.profile.activeScene))?)
     }
 
     /// Reads every currently loaded scene as one immutable array.
@@ -8665,39 +8680,28 @@ struct UnityScenes {
     /// ```
     @mustUse("The loaded scene snapshots are otherwise discarded.")
     fn loaded() -> [UnityScene]! {
-        let sceneCountOffset: u64 = match self.pointerSize {
-            PointerSize.Bit32 => 0x10,
-            PointerSize.Bit64 => 0x18,
-        }
-        let sceneCount = process.read<u32>(self.address.add(sceneCountOffset))?
-        let tableAddress: address = match self.pointerSize {
-            PointerSize.Bit32 => process.read<u32>(self.address.add(sceneCountOffset + 8))? as address,
-            PointerSize.Bit64 => process.read<u64>(self.address.add(sceneCountOffset + 16))? as address,
-        }
-        if sceneCount != 0 && tableAddress == 0 {
-            throw "Unity loaded-scene table is unavailable"
-        }
-
+        let width = self.pointerBytes()
+        let vector = self.address.add(self.profile.loadedScenes)
+        let count = process.read<u32>(vector.add(width * 2))?
+        if count > 4096 { throw "Unity loaded-scene count exceeds the safety limit" }
+        let table = self.word(vector)? as address
+        if count != 0 && table == 0 { throw "Unity loaded-scene table is unavailable" }
         let scenes: [UnityScene] = []
-        for index in 0..<sceneCount {
-            let entryOffset: u64 = match self.pointerSize {
-                PointerSize.Bit32 => (index as u64) * 4,
-                PointerSize.Bit64 => (index as u64) * 8,
-            }
-            let sceneAddress: address = match self.pointerSize {
-                PointerSize.Bit32 => process.read<u32>(tableAddress.add(entryOffset))? as address,
-                PointerSize.Bit64 => process.read<u64>(tableAddress.add(entryOffset))? as address,
-            }
-            scenes.push(self.snapshot(sceneAddress)?)
+        for index in 0..<count {
+            scenes.push(self.snapshot(self.pointer(table.add((index as u64) * width))?)?)
         }
-        return Ok(scenes)
+        if process.read<u32>(vector.add(width * 2))? != count || self.word(vector)? as address != table {
+            throw "Unity loaded-scene table changed during the read"
+        }
+        return scenes
     }
 
     /// Reads Unity's persistent `DontDestroyOnLoad` scene.
     ///
     /// Unity keeps objects that survive ordinary scene transitions in this
-    /// special scene. The result is an immutable snapshot with the same
-    /// identity and metadata fields as [`active`](method@UnityScenes.active).
+    /// special scene. Unity 5.6.0 and 5.6.1 return a successful None because
+    /// they have no persistent scene. Later players return Some(snapshot);
+    /// failed reads return an error and retain the preceding state value.
     ///
     /// # Example
     ///
@@ -8709,12 +8713,9 @@ struct UnityScenes {
     /// }
     /// ```
     @mustUse("The persistent scene snapshot is otherwise discarded.")
-    fn persistent() -> UnityScene! {
-        let sceneOffset: u64 = match self.pointerSize {
-            PointerSize.Bit32 => 0x40,
-            PointerSize.Bit64 => 0x70,
-        }
-        return self.snapshot(self.address.add(sceneOffset))
+    fn persistent() -> UnityScene?! {
+        let offset = self.profile.persistentScene else return Ok(None)
+        return Ok(Some(self.snapshot(self.address.add(offset))?))
     }
 }
 
@@ -8903,17 +8904,8 @@ struct UnityGameObject {
     /// ```
     @mustUse("The Unity GameObject name is otherwise discarded.")
     fn name() -> String! {
-        let gameObjectOffset: u64 = match self.scenes.pointerSize {
-            PointerSize.Bit32 => 0x1c,
-            PointerSize.Bit64 => 0x30,
-        }
-        let nameOffset: u64 = match self.scenes.pointerSize {
-            PointerSize.Bit32 => 0x3c,
-            PointerSize.Bit64 => 0x60,
-        }
-        let gameObject = self.scenes.pointer(self.transformAddress.add(gameObjectOffset))?
-        let nativeString = self.scenes.pointer(gameObject.add(nameOffset))?
-        let text = self.scenes.pointer(nativeString)?
+        let gameObject = self.scenes.pointer(self.transformAddress.add(self.scenes.profile.gameObject))?
+        let text = self.scenes.pointer(gameObject.add(self.scenes.profile.objectName))?
         return process.readUtf8(text, 128)
     }
 
@@ -8940,19 +8932,10 @@ struct UnityGameObject {
         /// Exact name of the direct child to find.
         name: String,
     ) -> UnityGameObject! {
-        let childrenOffset: u64 = match self.scenes.pointerSize {
-            PointerSize.Bit32 => 0x50,
-            PointerSize.Bit64 => 0x70,
-        }
-        let pointerBytes: u64 = match self.scenes.pointerSize {
-            PointerSize.Bit32 => 4,
-            PointerSize.Bit64 => 8,
-        }
-        let children = self.scenes.pointer(self.transformAddress.add(childrenOffset))?
-        let count: u64 = match self.scenes.pointerSize {
-            PointerSize.Bit32 => process.read<u32>(self.transformAddress.add(childrenOffset + 8))? as u64,
-            PointerSize.Bit64 => process.read<u64>(self.transformAddress.add(childrenOffset + 16))?,
-        }
+        let childrenOffset = self.scenes.profile.children
+        let pointerBytes = self.scenes.pointerBytes()
+        let count = self.scenes.word(self.transformAddress.add(childrenOffset + pointerBytes * 2))?
+        let children = if count == 0 { 0 as address } else { self.scenes.pointer(self.transformAddress.add(childrenOffset))? }
         if count > 128 {
             throw "Unity child traversal exceeded its safety limit"
         }
@@ -9012,24 +8995,11 @@ struct UnityGameObject {
     // schema class. The public component<T>() operation supplies the cached
     // backend-neutral header resolved during provider preparation.
     private fn componentAddress(expectedHeader: address) -> address! {
-        let gameObjectOffset: u64 = match self.scenes.pointerSize {
-            PointerSize.Bit32 => 0x1c,
-            PointerSize.Bit64 => 0x30,
-        }
-        let componentObjectOffset: u64 = match self.scenes.pointerSize {
-            PointerSize.Bit32 => 0x18,
-            PointerSize.Bit64 => 0x28,
-        }
-        let pointerBytes: u64 = match self.scenes.pointerSize {
-            PointerSize.Bit32 => 4,
-            PointerSize.Bit64 => 8,
-        }
-        let gameObject = self.scenes.pointer(self.transformAddress.add(gameObjectOffset))?
-        let components = self.scenes.pointer(gameObject.add(gameObjectOffset))?
-        let count: u64 = match self.scenes.pointerSize {
-            PointerSize.Bit32 => process.read<u32>(gameObject.add(gameObjectOffset + 8))? as u64,
-            PointerSize.Bit64 => process.read<u64>(gameObject.add(gameObjectOffset + 16))?,
-        }
+        let pointerBytes = self.scenes.pointerBytes()
+        let gameObject = self.scenes.pointer(self.transformAddress.add(self.scenes.profile.gameObject))?
+        let vector = gameObject.add(self.scenes.profile.components)
+        let count = self.scenes.word(vector.add(pointerBytes * 2))?
+        let components = if count == 0 { 0 as address } else { self.scenes.pointer(vector)? }
         if count > 128 {
             throw "Unity component traversal exceeded its safety limit"
         }
@@ -9040,9 +9010,12 @@ struct UnityGameObject {
                 Ok(value) => value,
                 Err(_) => continue,
             }
-            let managedObject = match self.scenes.pointer(nativeComponent.add(componentObjectOffset)) {
+            let managedObject = match self.scenes.pointer(nativeComponent.add(self.scenes.profile.managedReference)) {
                 Ok(value) => value,
                 Err(_) => continue,
+            }
+            if self.scenes.profile.rootSlot {
+                managedObject = self.scenes.pointer(managedObject) else continue
             }
             let header = match self.scenes.pointer(managedObject) {
                 Ok(value) => value,
@@ -15935,3 +15908,717 @@ private struct UnityIl2CppWalk {
         return None
     }
 }
+
+// BEGIN GENERATED UNITY SCENE PROFILES
+// ASR ce7a966028f4e5c5485e14608836466474059429; generated by scripts/import-unity-scene-profiles.py.
+/// Private layout of the native scene manager and its objects.
+///
+/// # Example
+///
+/// Read a scene snapshot
+///
+/// ```splitscript
+/// state Unity ["scene-profile.exe"] { scene = unity.scenes.active(); }
+/// ```
+@representation(gcStruct, nullable)
+@valueUsage(structField, localVariable)
+private struct UnitySceneProfile {
+    /// Pointer width.
+    private pointerSize: PointerSize,
+    /// Native manager anchor.
+    private signature: Signature,
+    /// Anchor operand offset.
+    private displacement: u64,
+    /// Pointer, inline-NUL, or inline-spare path (0, 1, 2).
+    private pathShape: u8,
+    /// Managed references point through root slots.
+    private rootSlot: bool,
+    /// Byte offset of manager.scenes.
+    private loadedScenes: u64,
+    /// Byte offset of manager.active_scene.
+    private activeScene: u64,
+    /// Byte offset of manager.dont_destroy_on_load_scene.
+    private persistentScene: u64?,
+    /// Byte offset of scene.path.
+    private scenePath: u64,
+    /// Byte offset of scene.build_index.
+    private buildIndex: u64,
+    /// Byte offset of scene.roots.
+    private roots: u64,
+    /// Byte offset of transform.game_object.
+    private gameObject: u64,
+    /// Byte offset of transform.children.
+    private children: u64,
+    /// Byte offset of game_object.components.
+    private components: u64,
+    /// Byte offset of game_object.name.
+    private objectName: u64,
+    /// Byte offset of object.managed_reference.
+    private managedReference: u64,
+
+    private static fn unity5_6_0X64() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit64,
+            signature: sig"48 83 EC 20 4C 8B ?5 ?? ?? ?? ?? 33 F6 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 7,
+            pathShape: 0, rootSlot: false,
+            loadedScenes: 0x8,
+            activeScene: 0x48,
+            persistentScene: None,
+            scenePath: 0x18,
+            buildIndex: 0xa0,
+            roots: 0xb8,
+            gameObject: 0x30,
+            children: 0x70,
+            components: 0x30,
+            objectName: 0x60,
+            managedReference: 0x28,
+        }
+    }
+
+    private static fn unity5_6_0X32() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit32,
+            signature: sig"55 8B EC 83 EC 08 8B 0D ?? ?? ?? ?? 53 8D 41 ?? 33 DB 89 45 F8 39 18 74", displacement: 8,
+            pathShape: 0, rootSlot: false,
+            loadedScenes: 0x4,
+            activeScene: 0x24,
+            persistentScene: None,
+            scenePath: 0x10,
+            buildIndex: 0x74,
+            roots: 0x8c,
+            gameObject: 0x1c,
+            children: 0x50,
+            components: 0x1c,
+            objectName: 0x3c,
+            managedReference: 0x18,
+        }
+    }
+
+    private static fn unity5_6_2X64() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit64,
+            signature: sig"48 83 EC 20 4C 8B ?5 ?? ?? ?? ?? 33 F6 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 7,
+            pathShape: 0, rootSlot: false,
+            loadedScenes: 0x8,
+            activeScene: 0x48,
+            persistentScene: Some(0x70),
+            scenePath: 0x18,
+            buildIndex: 0xa0,
+            roots: 0xb8,
+            gameObject: 0x30,
+            children: 0x70,
+            components: 0x30,
+            objectName: 0x60,
+            managedReference: 0x28,
+        }
+    }
+
+    private static fn unity5_6_2X32() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit32,
+            signature: sig"55 8B EC 83 EC 08 8B 0D ?? ?? ?? ?? 53 8D 41 ?? 33 DB 89 45 F8 39 18 74", displacement: 8,
+            pathShape: 0, rootSlot: false,
+            loadedScenes: 0x4,
+            activeScene: 0x24,
+            persistentScene: Some(0x38),
+            scenePath: 0x10,
+            buildIndex: 0x74,
+            roots: 0x8c,
+            gameObject: 0x1c,
+            children: 0x50,
+            components: 0x1c,
+            objectName: 0x3c,
+            managedReference: 0x18,
+        }
+    }
+
+    private static fn unity2017_1_0X64() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit64,
+            signature: sig"48 83 EC 20 4C 8B ?5 ?? ?? ?? ?? 33 F6 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 7,
+            pathShape: 0, rootSlot: false,
+            loadedScenes: 0x8,
+            activeScene: 0x48,
+            persistentScene: Some(0x70),
+            scenePath: 0x10,
+            buildIndex: 0x98,
+            roots: 0xb0,
+            gameObject: 0x30,
+            children: 0x70,
+            components: 0x30,
+            objectName: 0x68,
+            managedReference: 0x28,
+        }
+    }
+
+    private static fn unity2017_1_0X32() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit32,
+            signature: sig"55 8B EC 83 EC 08 8B 0D ?? ?? ?? ?? 53 8D 41 ?? 33 DB 89 45 F8 39 18 74", displacement: 8,
+            pathShape: 0, rootSlot: false,
+            loadedScenes: 0x8,
+            activeScene: 0x28,
+            persistentScene: Some(0x40),
+            scenePath: 0xc,
+            buildIndex: 0x70,
+            roots: 0x88,
+            gameObject: 0x1c,
+            children: 0x50,
+            components: 0x1c,
+            objectName: 0x48,
+            managedReference: 0x18,
+        }
+    }
+
+    private static fn unity2017_3_0X32() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit32,
+            signature: sig"A1 ?? ?? ?? ?? 53 33 DB 89 45 FC ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 1,
+            pathShape: 0, rootSlot: false,
+            loadedScenes: 0x8,
+            activeScene: 0x28,
+            persistentScene: Some(0x40),
+            scenePath: 0xc,
+            buildIndex: 0x70,
+            roots: 0x88,
+            gameObject: 0x1c,
+            children: 0x50,
+            components: 0x1c,
+            objectName: 0x48,
+            managedReference: 0x18,
+        }
+    }
+
+    private static fn unity2018_2_0X64() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit64,
+            signature: sig"48 83 EC 20 4C 8B ?5 ?? ?? ?? ?? 33 F6 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 7,
+            pathShape: 0, rootSlot: false,
+            loadedScenes: 0x8,
+            activeScene: 0x48,
+            persistentScene: Some(0x70),
+            scenePath: 0x18,
+            buildIndex: 0xa0,
+            roots: 0xb8,
+            gameObject: 0x30,
+            children: 0x70,
+            components: 0x30,
+            objectName: 0x68,
+            managedReference: 0x28,
+        }
+    }
+
+    private static fn unity2018_2_0X32() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit32,
+            signature: sig"A1 ?? ?? ?? ?? 53 33 DB 89 45 FC ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 1,
+            pathShape: 0, rootSlot: false,
+            loadedScenes: 0x8,
+            activeScene: 0x28,
+            persistentScene: Some(0x40),
+            scenePath: 0x10,
+            buildIndex: 0x74,
+            roots: 0x8c,
+            gameObject: 0x1c,
+            children: 0x50,
+            components: 0x1c,
+            objectName: 0x48,
+            managedReference: 0x18,
+        }
+    }
+
+    private static fn unity2018_3_0X64() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit64,
+            signature: sig"48 83 EC 20 4C 8B ?5 ?? ?? ?? ?? 33 F6 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 7,
+            pathShape: 0, rootSlot: false,
+            loadedScenes: 0x8,
+            activeScene: 0x48,
+            persistentScene: Some(0x70),
+            scenePath: 0x10,
+            buildIndex: 0x98,
+            roots: 0xb0,
+            gameObject: 0x30,
+            children: 0x70,
+            components: 0x30,
+            objectName: 0x60,
+            managedReference: 0x28,
+        }
+    }
+
+    private static fn unity2018_3_0X32() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit32,
+            signature: sig"A1 ?? ?? ?? ?? 53 33 DB 89 45 FC ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 1,
+            pathShape: 0, rootSlot: false,
+            loadedScenes: 0x8,
+            activeScene: 0x28,
+            persistentScene: Some(0x40),
+            scenePath: 0xc,
+            buildIndex: 0x70,
+            roots: 0x88,
+            gameObject: 0x1c,
+            children: 0x50,
+            components: 0x1c,
+            objectName: 0x3c,
+            managedReference: 0x18,
+        }
+    }
+
+    private static fn unity2021_1_0X64() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit64,
+            signature: sig"48 83 EC 20 4C 8B ?5 ?? ?? ?? ?? 33 F6 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 7,
+            pathShape: 1, rootSlot: false,
+            loadedScenes: 0x8,
+            activeScene: 0x48,
+            persistentScene: Some(0x70),
+            scenePath: 0x10,
+            buildIndex: 0x98,
+            roots: 0xb0,
+            gameObject: 0x30,
+            children: 0x70,
+            components: 0x30,
+            objectName: 0x60,
+            managedReference: 0x28,
+        }
+    }
+
+    private static fn unity2022_2_0X32() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit32,
+            signature: sig"A1 ?? ?? ?? ?? 3B 50 10 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 1,
+            pathShape: 0, rootSlot: false,
+            loadedScenes: 0x8,
+            activeScene: 0x28,
+            persistentScene: Some(0x40),
+            scenePath: 0xc,
+            buildIndex: 0x70,
+            roots: 0x88,
+            gameObject: 0x1c,
+            children: 0x50,
+            components: 0x1c,
+            objectName: 0x3c,
+            managedReference: 0x18,
+        }
+    }
+
+    private static fn unity2022_3_5X64() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit64,
+            signature: sig"48 83 EC 20 4C 8B ?5 ?? ?? ?? ?? 33 F6 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 7,
+            pathShape: 1, rootSlot: false,
+            loadedScenes: 0x8,
+            activeScene: 0x48,
+            persistentScene: Some(0x70),
+            scenePath: 0x10,
+            buildIndex: 0x98,
+            roots: 0xe8,
+            gameObject: 0x30,
+            children: 0x70,
+            components: 0x30,
+            objectName: 0x60,
+            managedReference: 0x28,
+        }
+    }
+
+    private static fn unity2022_3_5X32() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit32,
+            signature: sig"A1 ?? ?? ?? ?? 3B 50 10 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 1,
+            pathShape: 0, rootSlot: false,
+            loadedScenes: 0x8,
+            activeScene: 0x28,
+            persistentScene: Some(0x40),
+            scenePath: 0xc,
+            buildIndex: 0x70,
+            roots: 0xac,
+            gameObject: 0x1c,
+            children: 0x50,
+            components: 0x1c,
+            objectName: 0x3c,
+            managedReference: 0x18,
+        }
+    }
+
+    private static fn unity2023_1_0X64() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit64,
+            signature: sig"48 83 EC 20 4C 8B ?5 ?? ?? ?? ?? 33 F6 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 7,
+            pathShape: 2, rootSlot: true,
+            loadedScenes: 0x8,
+            activeScene: 0x48,
+            persistentScene: Some(0x70),
+            scenePath: 0x10,
+            buildIndex: 0x98,
+            roots: 0xb0,
+            gameObject: 0x30,
+            children: 0x70,
+            components: 0x30,
+            objectName: 0x60,
+            managedReference: 0x18,
+        }
+    }
+
+    private static fn unity2023_1_0X32() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit32,
+            signature: sig"A1 ?? ?? ?? ?? 3B 50 10 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 1,
+            pathShape: 0, rootSlot: true,
+            loadedScenes: 0x8,
+            activeScene: 0x28,
+            persistentScene: Some(0x40),
+            scenePath: 0xc,
+            buildIndex: 0x58,
+            roots: 0x70,
+            gameObject: 0x1c,
+            children: 0x50,
+            components: 0x1c,
+            objectName: 0x3c,
+            managedReference: 0x10,
+        }
+    }
+
+    private static fn unity2023_1_4X64() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit64,
+            signature: sig"48 83 EC 20 4C 8B ?5 ?? ?? ?? ?? 33 F6 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 7,
+            pathShape: 2, rootSlot: true,
+            loadedScenes: 0x8,
+            activeScene: 0x48,
+            persistentScene: Some(0x70),
+            scenePath: 0x10,
+            buildIndex: 0x98,
+            roots: 0xe8,
+            gameObject: 0x30,
+            children: 0x70,
+            components: 0x30,
+            objectName: 0x60,
+            managedReference: 0x18,
+        }
+    }
+
+    private static fn unity2023_1_4X32() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit32,
+            signature: sig"A1 ?? ?? ?? ?? 3B 50 10 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 1,
+            pathShape: 0, rootSlot: true,
+            loadedScenes: 0x8,
+            activeScene: 0x28,
+            persistentScene: Some(0x40),
+            scenePath: 0xc,
+            buildIndex: 0x58,
+            roots: 0x94,
+            gameObject: 0x1c,
+            children: 0x50,
+            components: 0x1c,
+            objectName: 0x3c,
+            managedReference: 0x10,
+        }
+    }
+
+    private static fn unity2023_2_0X64() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit64,
+            signature: sig"48 83 EC 20 4C 8B ?5 ?? ?? ?? ?? 33 F6 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 7,
+            pathShape: 2, rootSlot: true,
+            loadedScenes: 0x8,
+            activeScene: 0x48,
+            persistentScene: Some(0x70),
+            scenePath: 0x10,
+            buildIndex: 0x98,
+            roots: 0xe8,
+            gameObject: 0x20,
+            children: 0x60,
+            components: 0x20,
+            objectName: 0x50,
+            managedReference: 0x18,
+        }
+    }
+
+    private static fn unity2023_2_0X32() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit32,
+            signature: sig"A1 ?? ?? ?? ?? 3B 50 10 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 1,
+            pathShape: 0, rootSlot: true,
+            loadedScenes: 0x8,
+            activeScene: 0x28,
+            persistentScene: Some(0x40),
+            scenePath: 0xc,
+            buildIndex: 0x58,
+            roots: 0x94,
+            gameObject: 0x14,
+            children: 0x48,
+            components: 0x14,
+            objectName: 0x34,
+            managedReference: 0x10,
+        }
+    }
+
+    private static fn unity6000_0_59X32() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit32,
+            signature: sig"A1 ?? ?? ?? ?? 3B 50 10 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 1,
+            pathShape: 0, rootSlot: true,
+            loadedScenes: 0x8,
+            activeScene: 0x28,
+            persistentScene: Some(0x40),
+            scenePath: 0xc,
+            buildIndex: 0x58,
+            roots: 0x98,
+            gameObject: 0x14,
+            children: 0x48,
+            components: 0x14,
+            objectName: 0x34,
+            managedReference: 0x10,
+        }
+    }
+
+    private static fn unity6000_1_0X32() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit32,
+            signature: sig"A1 ?? ?? ?? ?? 3B 50 10 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 1,
+            pathShape: 0, rootSlot: true,
+            loadedScenes: 0x8,
+            activeScene: 0x28,
+            persistentScene: Some(0x40),
+            scenePath: 0xc,
+            buildIndex: 0x58,
+            roots: 0x94,
+            gameObject: 0x14,
+            children: 0x48,
+            components: 0x14,
+            objectName: 0x34,
+            managedReference: 0x10,
+        }
+    }
+
+    private static fn unity6000_2_0X64() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit64,
+            signature: sig"48 8B 05 ?? ?? ?? ?? 8B 40 18 C3 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 3,
+            pathShape: 2, rootSlot: true,
+            loadedScenes: 0x8,
+            activeScene: 0x48,
+            persistentScene: Some(0x70),
+            scenePath: 0x10,
+            buildIndex: 0x98,
+            roots: 0xe8,
+            gameObject: 0x20,
+            children: 0x60,
+            components: 0x20,
+            objectName: 0x50,
+            managedReference: 0x18,
+        }
+    }
+
+    private static fn unity6000_2_2X32() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit32,
+            signature: sig"A1 ?? ?? ?? ?? 3B 50 10 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 1,
+            pathShape: 0, rootSlot: true,
+            loadedScenes: 0x8,
+            activeScene: 0x28,
+            persistentScene: Some(0x40),
+            scenePath: 0xc,
+            buildIndex: 0x58,
+            roots: 0x98,
+            gameObject: 0x14,
+            children: 0x48,
+            components: 0x14,
+            objectName: 0x34,
+            managedReference: 0x10,
+        }
+    }
+
+    private static fn unity6000_3_0X64() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit64,
+            signature: sig"48 8B 05 ?? ?? ?? ?? 8B 40 18 C3 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 3,
+            pathShape: 2, rootSlot: true,
+            loadedScenes: 0x8,
+            activeScene: 0x48,
+            persistentScene: Some(0x70),
+            scenePath: 0x10,
+            buildIndex: 0x98,
+            roots: 0xe8,
+            gameObject: 0x20,
+            children: 0x48,
+            components: 0x20,
+            objectName: 0x50,
+            managedReference: 0x18,
+        }
+    }
+
+    private static fn unity6000_3_0X32() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit32,
+            signature: sig"A1 ?? ?? ?? ?? 3B 50 10 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 1,
+            pathShape: 0, rootSlot: true,
+            loadedScenes: 0x8,
+            activeScene: 0x28,
+            persistentScene: Some(0x40),
+            scenePath: 0xc,
+            buildIndex: 0x58,
+            roots: 0x98,
+            gameObject: 0x14,
+            children: 0x28,
+            components: 0x14,
+            objectName: 0x34,
+            managedReference: 0x10,
+        }
+    }
+
+    private static fn unity6000_5_0X64() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit64,
+            signature: sig"48 8B 05 ?? ?? ?? ?? 8B 40 18 C3 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 3,
+            pathShape: 2, rootSlot: true,
+            loadedScenes: 0x8,
+            activeScene: 0x48,
+            persistentScene: Some(0x70),
+            scenePath: 0x10,
+            buildIndex: 0x98,
+            roots: 0x110,
+            gameObject: 0x28,
+            children: 0x50,
+            components: 0x28,
+            objectName: 0x58,
+            managedReference: 0x20,
+        }
+    }
+
+    private static fn unity6000_5_0X32() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit32,
+            signature: sig"A1 ?? ?? ?? ?? 3B 50 10 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 1,
+            pathShape: 0, rootSlot: true,
+            loadedScenes: 0x8,
+            activeScene: 0x28,
+            persistentScene: Some(0x40),
+            scenePath: 0x10,
+            buildIndex: 0x5c,
+            roots: 0xc0,
+            gameObject: 0x20,
+            children: 0x40,
+            components: 0x20,
+            objectName: 0x40,
+            managedReference: 0x18,
+        }
+    }
+
+    private static fn unixX64() -> UnitySceneProfile {
+        return UnitySceneProfile {
+            pointerSize: PointerSize.Bit64,
+            signature: sig"41 54 53 50 4C 8B ?5 ?? ?? ?? ?? 41 83 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??", displacement: 7,
+            pathShape: 0, rootSlot: false,
+            loadedScenes: 0x8,
+            activeScene: 0x48,
+            persistentScene: Some(0x70),
+            scenePath: 0x10,
+            buildIndex: 0x98,
+            roots: 0xb0,
+            gameObject: 0x30,
+            children: 0x70,
+            components: 0x30,
+            objectName: 0x60,
+            managedReference: 0x28,
+        }
+    }
+
+    private static fn select(version: FileVersion, width: PointerSize) -> UnitySceneProfile! {
+        if width == PointerSize.Bit32 {
+            if version.major > 6000 || version.major == 6000 && (version.minor > 5 || version.minor == 5 && version.build >= 0) {
+                return UnitySceneProfile.unity6000_5_0X32()
+            }
+            if version.major > 6000 || version.major == 6000 && (version.minor > 3 || version.minor == 3 && version.build >= 0) {
+                return UnitySceneProfile.unity6000_3_0X32()
+            }
+            if version.major > 6000 || version.major == 6000 && (version.minor > 2 || version.minor == 2 && version.build >= 2) {
+                return UnitySceneProfile.unity6000_2_2X32()
+            }
+            if version.major > 6000 || version.major == 6000 && (version.minor > 1 || version.minor == 1 && version.build >= 0) {
+                return UnitySceneProfile.unity6000_1_0X32()
+            }
+            if version.major > 6000 || version.major == 6000 && (version.minor > 0 || version.minor == 0 && version.build >= 59) {
+                return UnitySceneProfile.unity6000_0_59X32()
+            }
+            if version.major > 2023 || version.major == 2023 && (version.minor > 2 || version.minor == 2 && version.build >= 0) {
+                return UnitySceneProfile.unity2023_2_0X32()
+            }
+            if version.major > 2023 || version.major == 2023 && (version.minor > 1 || version.minor == 1 && version.build >= 4) {
+                return UnitySceneProfile.unity2023_1_4X32()
+            }
+            if version.major > 2023 || version.major == 2023 && (version.minor > 1 || version.minor == 1 && version.build >= 0) {
+                return UnitySceneProfile.unity2023_1_0X32()
+            }
+            if version.major > 2022 || version.major == 2022 && (version.minor > 3 || version.minor == 3 && version.build >= 5) {
+                return UnitySceneProfile.unity2022_3_5X32()
+            }
+            if version.major > 2022 || version.major == 2022 && (version.minor > 2 || version.minor == 2 && version.build >= 0) {
+                return UnitySceneProfile.unity2022_2_0X32()
+            }
+            if version.major > 2018 || version.major == 2018 && (version.minor > 3 || version.minor == 3 && version.build >= 0) {
+                return UnitySceneProfile.unity2018_3_0X32()
+            }
+            if version.major > 2018 || version.major == 2018 && (version.minor > 2 || version.minor == 2 && version.build >= 0) {
+                return UnitySceneProfile.unity2018_2_0X32()
+            }
+            if version.major > 2017 || version.major == 2017 && (version.minor > 3 || version.minor == 3 && version.build >= 0) {
+                return UnitySceneProfile.unity2017_3_0X32()
+            }
+            if version.major > 2017 || version.major == 2017 && (version.minor > 1 || version.minor == 1 && version.build >= 0) {
+                return UnitySceneProfile.unity2017_1_0X32()
+            }
+            if version.major > 5 || version.major == 5 && (version.minor > 6 || version.minor == 6 && version.build >= 2) {
+                return UnitySceneProfile.unity5_6_2X32()
+            }
+            if version.major > 5 || version.major == 5 && (version.minor > 6 || version.minor == 6 && version.build >= 0) {
+                return UnitySceneProfile.unity5_6_0X32()
+            }
+        }
+        if width == PointerSize.Bit64 {
+            if version.major > 6000 || version.major == 6000 && (version.minor > 5 || version.minor == 5 && version.build >= 0) {
+                return UnitySceneProfile.unity6000_5_0X64()
+            }
+            if version.major > 6000 || version.major == 6000 && (version.minor > 3 || version.minor == 3 && version.build >= 0) {
+                return UnitySceneProfile.unity6000_3_0X64()
+            }
+            if version.major > 6000 || version.major == 6000 && (version.minor > 2 || version.minor == 2 && version.build >= 0) {
+                return UnitySceneProfile.unity6000_2_0X64()
+            }
+            if version.major > 2023 || version.major == 2023 && (version.minor > 2 || version.minor == 2 && version.build >= 0) {
+                return UnitySceneProfile.unity2023_2_0X64()
+            }
+            if version.major > 2023 || version.major == 2023 && (version.minor > 1 || version.minor == 1 && version.build >= 4) {
+                return UnitySceneProfile.unity2023_1_4X64()
+            }
+            if version.major > 2023 || version.major == 2023 && (version.minor > 1 || version.minor == 1 && version.build >= 0) {
+                return UnitySceneProfile.unity2023_1_0X64()
+            }
+            if version.major > 2022 || version.major == 2022 && (version.minor > 3 || version.minor == 3 && version.build >= 5) {
+                return UnitySceneProfile.unity2022_3_5X64()
+            }
+            if version.major > 2021 || version.major == 2021 && (version.minor > 1 || version.minor == 1 && version.build >= 0) {
+                return UnitySceneProfile.unity2021_1_0X64()
+            }
+            if version.major > 2018 || version.major == 2018 && (version.minor > 3 || version.minor == 3 && version.build >= 0) {
+                return UnitySceneProfile.unity2018_3_0X64()
+            }
+            if version.major > 2018 || version.major == 2018 && (version.minor > 2 || version.minor == 2 && version.build >= 0) {
+                return UnitySceneProfile.unity2018_2_0X64()
+            }
+            if version.major > 2017 || version.major == 2017 && (version.minor > 1 || version.minor == 1 && version.build >= 0) {
+                return UnitySceneProfile.unity2017_1_0X64()
+            }
+            if version.major > 5 || version.major == 5 && (version.minor > 6 || version.minor == 6 && version.build >= 2) {
+                return UnitySceneProfile.unity5_6_2X64()
+            }
+            if version.major > 5 || version.major == 5 && (version.minor > 6 || version.minor == 6 && version.build >= 0) {
+                return UnitySceneProfile.unity5_6_0X64()
+            }
+        }
+        throw "Unity scenes require a measured Windows layout from 5.6.0 onward"
+    }
+}
+// END GENERATED UNITY SCENE PROFILES

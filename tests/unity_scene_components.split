@@ -1,0 +1,7 @@
+state Unity ["game.exe"] {}
+onAttach { __splitscript_stdlib_scene_components() }
+fn __splitscript_stdlib_scene_components() {
+    let scene = unity.scenes.active() else return
+    let object = scene.find("World") else return
+    setVariable("component", object.componentAddress(0x90000) else 0)
+}

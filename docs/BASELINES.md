@@ -3072,3 +3072,48 @@ The source, Wasm, reports and hashes are frozen in
 step 2. Base/DLC fixtures pass, including zero whole-module discovery scans;
 the user reported that this exact checkpoint worked in-game. No game was
 launched by the agent.
+
+
+## ASR follow-up step 4: native scenes (2026-10-04)
+
+Same Release pipeline/toolchain, compiled from the working tree based on
+`d5a9384`. The reviewed report is `tests/baselines/unity.json` (39 fixtures).
+
+| Fixture | Step 3 | Step 4 | Change |
+| --- | ---: | ---: | ---: |
+| Lunistice, explicit profile | 33,022 | 33,022 | 0 |
+| Lunistice, automatic selection | 104,790 | 104,790 | 0 |
+| Native scenes, same-source control | 12,419 | 28,407 | +15,988 |
+
+All 38 pre-existing fixtures retain identical source fingerprints, Wasm sizes,
+section sizes, function/type counts, runtime helpers, scratch, read capacity and
+initial memory. Generated expression/type identifiers shift, so the comparison
+report requests review of renamed functions; these are not added features.
+Lunistice source is byte-identical. Both Lunistice Wasm artifacts are identical
+to step 3 after replacing only the embedded compiler Git revision.
+
+The new `unity-scenes` control uses active/loaded snapshots and root lookup.
+Its increase pays for 29 Windows layouts, patch/width selection, player version
+resources, executable fallback, consistent-anchor discovery, inline/spilled
+paths and corrected native readers. The synchronous profile/header helper is
+6,671 function-body bytes, including its inlined selection/version readers;
+`update` is 15,520, with discovery and polling inlined. These are gross sizes,
+not an attribution of the entire net increase. The final module has 4,120 bytes
+of scratch, 32-byte typed read capacity and two initial memory pages. Scene
+profiles/readers are absent from managed-only builds. No compiler optimization
+or output pipeline was changed.
+
+An intermediate implementation duplicated async continuations and hit the
+768 MiB test guard. Moving fallible header/profile reads into a synchronous
+helper removed that duplication: the final public test fixture is 51,525 bytes
+in Debug and 29,237 in Release; both 150-case matrices pass together at a
+90.6 MiB peak. The private component matrix passed 159 cases per profile and
+five focused compiler checks passed before that final retry-only refactor;
+the final public matrix covers the refactored attachment path. Importer
+reproducibility, formatting and Lunistice base/DLC fixtures pass.
+
+The source, Wasm, reports and hashes are frozen in
+`target/asr-followup/04-scenes/`. This new checkpoint has not been tested by
+the user in-game. Lunistice does not exercise native scenes; scene validation
+uses independent synthetic memory fixtures. No game was launched by the agent,
+and no native Linux/macOS game validation is claimed.

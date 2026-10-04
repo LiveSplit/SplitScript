@@ -397,6 +397,14 @@ snapshots, so `old` remains stable if Unity later unloads or reuses the native
 scene address. Native scene discovery does not also trigger managed-runtime
 metadata discovery unless a managed schema is reachable.
 
+Windows scene layouts are selected by player patch and pointer width from
+Unity 5.6.0 onward, including games with the engine in their main executable.
+Linux and macOS x64 use ASR's existing, unmeasured fallback layout. Scene paths
+support pointer and inline storage; loaded scenes preserve native order.
+`unity.scenes.persistent()` returns `UnityScene?!`: `None` on Unity 5.6.0–5.6.1,
+`Some(scene)` on later layouts, and an error if the read fails. Handle the
+optional value with `match` or `else` before accessing a scene field.
+
 `from "name"` supplies a metadata name and `from ["first", "second"]`
 supplies alternative names. Static and instance field lookup also recognizes
 the conventional C# automatic-property backing-field spelling for each name,

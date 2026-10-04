@@ -1,0 +1,18 @@
+state Unity ["game.exe"] {
+    active = unity.scenes.active();
+    loaded = unity.scenes.loaded();
+    persistent = unity.scenes.persistent();
+}
+whileAttached {
+    setVariable("scene", `{current.active.index}:{current.active.name}:{current.active.path}`)
+    let names: [String] = []
+    for scene in current.loaded { names.push(scene.name) }
+    setVariable("loaded", String.join(names, ","))
+    setVariable("persistent", match current.persistent { Some(scene) => scene.name, None => "absent" })
+    setVariable("root", objectName("World") else "missing")
+    setVariable("child", objectName("World/Player") else "missing")
+}
+
+fn objectName(path: String) -> String! {
+    return unity.scenes.active()?.find(path)?.name()
+}

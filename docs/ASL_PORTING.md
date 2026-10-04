@@ -1462,8 +1462,12 @@ when the script references `unity`; a managed-schema-only port does not pay for
 native scene discovery. [`UnityScenes.active`](method@UnityScenes.active),
 [`UnityScenes.loaded`](method@UnityScenes.loaded), and
 [`UnityScenes.persistent`](method@UnityScenes.persistent) support the
-UnityPlayer layouts covered by ASR: 32-bit and 64-bit Windows players and
-64-bit Linux and macOS players. Each operation copies the native address,
+measured 32-bit and 64-bit Windows layouts from Unity 5.6.0 onward, selected by
+player patch, and ASR's existing unmeasured Linux/macOS x64 fallback. Older
+Windows games may hold the engine in their main executable.
+`persistent()` returns `UnityScene?!`: successful `None` on Unity 5.6.0–5.6.1,
+`Some(scene)` on later layouts, and an error on failed reads. Access its fields
+after unwrapping the optional value. Each scene snapshot copies the native address,
 signed build index, asset path, and name. This is intentionally a snapshot
 rather than a live scene handle: [`old`] remains stable even after Unity unloads
 or reuses the original native object. Failed or incomplete reads reject that

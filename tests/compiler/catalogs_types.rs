@@ -145,7 +145,10 @@ fn unity_context_exposes_immutable_scene_snapshots() {
             print(current.activeScene.index)
             print(current.activeScene.address)
             print(current.loadedScenes.length())
-            print(current.persistentScene.address)
+            match current.persistentScene {
+                Some(scene) => print(scene.address),
+                None => {},
+            }
         }
     "#;
 

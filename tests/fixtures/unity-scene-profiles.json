@@ -1,0 +1,804 @@
+{
+  "asr_revision": "ce7a966028f4e5c5485e14608836466474059429",
+  "anchors": {
+    "PROLOGUE_LOAD_X64": {
+      "signature": "48 83 EC 20 4C 8B ?5 ?? ?? ?? ?? 33 F6 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??",
+      "displacement": 7
+    },
+    "SCENE_COUNT_GETTER_X64": {
+      "signature": "48 8B 05 ?? ?? ?? ?? 8B 40 18 C3 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??",
+      "displacement": 3
+    },
+    "LOAD_AND_CLEAR_ECX_X86": {
+      "signature": "55 8B EC 83 EC 08 8B 0D ?? ?? ?? ?? 53 8D 41 ?? 33 DB 89 45 F8 39 18 74",
+      "displacement": 8
+    },
+    "LOAD_AND_CLEAR_X86": {
+      "signature": "A1 ?? ?? ?? ?? 53 33 DB 89 45 FC ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??",
+      "displacement": 1
+    },
+    "SCENE_AT_GETTER_X86": {
+      "signature": "A1 ?? ?? ?? ?? 3B 50 10 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??",
+      "displacement": 1
+    },
+    "UNIX_X64": {
+      "signature": "41 54 53 50 4C 8B ?5 ?? ?? ?? ?? 41 83 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??",
+      "displacement": 7
+    }
+  },
+  "builds": [
+    {
+      "version": [
+        5,
+        6,
+        0,
+        23754
+      ],
+      "width": 64,
+      "anchor": "PROLOGUE_LOAD_X64",
+      "path": "Pointer",
+      "reference": "CachedObject",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 72,
+        "manager.dont_destroy_on_load_scene": null,
+        "scene.path": 24,
+        "scene.build_index": 160,
+        "scene.roots": 184,
+        "transform.game_object": 48,
+        "transform.children": 112,
+        "game_object.components": 48,
+        "game_object.name": 96,
+        "object.managed_reference": 40
+      },
+      "method": "unity5_6_0X64"
+    },
+    {
+      "version": [
+        5,
+        6,
+        0,
+        23754
+      ],
+      "width": 32,
+      "anchor": "LOAD_AND_CLEAR_ECX_X86",
+      "path": "Pointer",
+      "reference": "CachedObject",
+      "offsets": {
+        "manager.scenes": 4,
+        "manager.active_scene": 36,
+        "manager.dont_destroy_on_load_scene": null,
+        "scene.path": 16,
+        "scene.build_index": 116,
+        "scene.roots": 140,
+        "transform.game_object": 28,
+        "transform.children": 80,
+        "game_object.components": 28,
+        "game_object.name": 60,
+        "object.managed_reference": 24
+      },
+      "method": "unity5_6_0X32"
+    },
+    {
+      "version": [
+        5,
+        6,
+        2,
+        37180
+      ],
+      "width": 64,
+      "anchor": "PROLOGUE_LOAD_X64",
+      "path": "Pointer",
+      "reference": "CachedObject",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 72,
+        "manager.dont_destroy_on_load_scene": 112,
+        "scene.path": 24,
+        "scene.build_index": 160,
+        "scene.roots": 184,
+        "transform.game_object": 48,
+        "transform.children": 112,
+        "game_object.components": 48,
+        "game_object.name": 96,
+        "object.managed_reference": 40
+      },
+      "method": "unity5_6_2X64"
+    },
+    {
+      "version": [
+        5,
+        6,
+        2,
+        37180
+      ],
+      "width": 32,
+      "anchor": "LOAD_AND_CLEAR_ECX_X86",
+      "path": "Pointer",
+      "reference": "CachedObject",
+      "offsets": {
+        "manager.scenes": 4,
+        "manager.active_scene": 36,
+        "manager.dont_destroy_on_load_scene": 56,
+        "scene.path": 16,
+        "scene.build_index": 116,
+        "scene.roots": 140,
+        "transform.game_object": 28,
+        "transform.children": 80,
+        "game_object.components": 28,
+        "game_object.name": 60,
+        "object.managed_reference": 24
+      },
+      "method": "unity5_6_2X32"
+    },
+    {
+      "version": [
+        2017,
+        1,
+        0,
+        32737
+      ],
+      "width": 64,
+      "anchor": "PROLOGUE_LOAD_X64",
+      "path": "Pointer",
+      "reference": "CachedObject",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 72,
+        "manager.dont_destroy_on_load_scene": 112,
+        "scene.path": 16,
+        "scene.build_index": 152,
+        "scene.roots": 176,
+        "transform.game_object": 48,
+        "transform.children": 112,
+        "game_object.components": 48,
+        "game_object.name": 104,
+        "object.managed_reference": 40
+      },
+      "method": "unity2017_1_0X64"
+    },
+    {
+      "version": [
+        2017,
+        1,
+        0,
+        32737
+      ],
+      "width": 32,
+      "anchor": "LOAD_AND_CLEAR_ECX_X86",
+      "path": "Pointer",
+      "reference": "CachedObject",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 40,
+        "manager.dont_destroy_on_load_scene": 64,
+        "scene.path": 12,
+        "scene.build_index": 112,
+        "scene.roots": 136,
+        "transform.game_object": 28,
+        "transform.children": 80,
+        "game_object.components": 28,
+        "game_object.name": 72,
+        "object.managed_reference": 24
+      },
+      "method": "unity2017_1_0X32"
+    },
+    {
+      "version": [
+        2017,
+        3,
+        0,
+        20311
+      ],
+      "width": 32,
+      "anchor": "LOAD_AND_CLEAR_X86",
+      "path": "Pointer",
+      "reference": "CachedObject",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 40,
+        "manager.dont_destroy_on_load_scene": 64,
+        "scene.path": 12,
+        "scene.build_index": 112,
+        "scene.roots": 136,
+        "transform.game_object": 28,
+        "transform.children": 80,
+        "game_object.components": 28,
+        "game_object.name": 72,
+        "object.managed_reference": 24
+      },
+      "method": "unity2017_3_0X32"
+    },
+    {
+      "version": [
+        2018,
+        2,
+        0,
+        44229
+      ],
+      "width": 64,
+      "anchor": "PROLOGUE_LOAD_X64",
+      "path": "Pointer",
+      "reference": "CachedObject",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 72,
+        "manager.dont_destroy_on_load_scene": 112,
+        "scene.path": 24,
+        "scene.build_index": 160,
+        "scene.roots": 184,
+        "transform.game_object": 48,
+        "transform.children": 112,
+        "game_object.components": 48,
+        "game_object.name": 104,
+        "object.managed_reference": 40
+      },
+      "method": "unity2018_2_0X64"
+    },
+    {
+      "version": [
+        2018,
+        2,
+        0,
+        44229
+      ],
+      "width": 32,
+      "anchor": "LOAD_AND_CLEAR_X86",
+      "path": "Pointer",
+      "reference": "CachedObject",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 40,
+        "manager.dont_destroy_on_load_scene": 64,
+        "scene.path": 16,
+        "scene.build_index": 116,
+        "scene.roots": 140,
+        "transform.game_object": 28,
+        "transform.children": 80,
+        "game_object.components": 28,
+        "game_object.name": 72,
+        "object.managed_reference": 24
+      },
+      "method": "unity2018_2_0X32"
+    },
+    {
+      "version": [
+        2018,
+        3,
+        0,
+        9156
+      ],
+      "width": 64,
+      "anchor": "PROLOGUE_LOAD_X64",
+      "path": "Pointer",
+      "reference": "CachedObject",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 72,
+        "manager.dont_destroy_on_load_scene": 112,
+        "scene.path": 16,
+        "scene.build_index": 152,
+        "scene.roots": 176,
+        "transform.game_object": 48,
+        "transform.children": 112,
+        "game_object.components": 48,
+        "game_object.name": 96,
+        "object.managed_reference": 40
+      },
+      "method": "unity2018_3_0X64"
+    },
+    {
+      "version": [
+        2018,
+        3,
+        0,
+        9156
+      ],
+      "width": 32,
+      "anchor": "LOAD_AND_CLEAR_X86",
+      "path": "Pointer",
+      "reference": "CachedObject",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 40,
+        "manager.dont_destroy_on_load_scene": 64,
+        "scene.path": 12,
+        "scene.build_index": 112,
+        "scene.roots": 136,
+        "transform.game_object": 28,
+        "transform.children": 80,
+        "game_object.components": 28,
+        "game_object.name": 60,
+        "object.managed_reference": 24
+      },
+      "method": "unity2018_3_0X32"
+    },
+    {
+      "version": [
+        2021,
+        1,
+        0,
+        42313
+      ],
+      "width": 64,
+      "anchor": "PROLOGUE_LOAD_X64",
+      "path": "InlineNul",
+      "reference": "CachedObject",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 72,
+        "manager.dont_destroy_on_load_scene": 112,
+        "scene.path": 16,
+        "scene.build_index": 152,
+        "scene.roots": 176,
+        "transform.game_object": 48,
+        "transform.children": 112,
+        "game_object.components": 48,
+        "game_object.name": 96,
+        "object.managed_reference": 40
+      },
+      "method": "unity2021_1_0X64"
+    },
+    {
+      "version": [
+        2022,
+        2,
+        0,
+        56532
+      ],
+      "width": 32,
+      "anchor": "SCENE_AT_GETTER_X86",
+      "path": "Pointer",
+      "reference": "CachedObject",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 40,
+        "manager.dont_destroy_on_load_scene": 64,
+        "scene.path": 12,
+        "scene.build_index": 112,
+        "scene.roots": 136,
+        "transform.game_object": 28,
+        "transform.children": 80,
+        "game_object.components": 28,
+        "game_object.name": 60,
+        "object.managed_reference": 24
+      },
+      "method": "unity2022_2_0X32"
+    },
+    {
+      "version": [
+        2022,
+        3,
+        5,
+        29734
+      ],
+      "width": 64,
+      "anchor": "PROLOGUE_LOAD_X64",
+      "path": "InlineNul",
+      "reference": "CachedObject",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 72,
+        "manager.dont_destroy_on_load_scene": 112,
+        "scene.path": 16,
+        "scene.build_index": 152,
+        "scene.roots": 232,
+        "transform.game_object": 48,
+        "transform.children": 112,
+        "game_object.components": 48,
+        "game_object.name": 96,
+        "object.managed_reference": 40
+      },
+      "method": "unity2022_3_5X64"
+    },
+    {
+      "version": [
+        2022,
+        3,
+        5,
+        29734
+      ],
+      "width": 32,
+      "anchor": "SCENE_AT_GETTER_X86",
+      "path": "Pointer",
+      "reference": "CachedObject",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 40,
+        "manager.dont_destroy_on_load_scene": 64,
+        "scene.path": 12,
+        "scene.build_index": 112,
+        "scene.roots": 172,
+        "transform.game_object": 28,
+        "transform.children": 80,
+        "game_object.components": 28,
+        "game_object.name": 60,
+        "object.managed_reference": 24
+      },
+      "method": "unity2022_3_5X32"
+    },
+    {
+      "version": [
+        2023,
+        1,
+        0,
+        2298
+      ],
+      "width": 64,
+      "anchor": "PROLOGUE_LOAD_X64",
+      "path": "InlineSpare",
+      "reference": "RootSlot",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 72,
+        "manager.dont_destroy_on_load_scene": 112,
+        "scene.path": 16,
+        "scene.build_index": 152,
+        "scene.roots": 176,
+        "transform.game_object": 48,
+        "transform.children": 112,
+        "game_object.components": 48,
+        "game_object.name": 96,
+        "object.managed_reference": 24
+      },
+      "method": "unity2023_1_0X64"
+    },
+    {
+      "version": [
+        2023,
+        1,
+        0,
+        2298
+      ],
+      "width": 32,
+      "anchor": "SCENE_AT_GETTER_X86",
+      "path": "Pointer",
+      "reference": "RootSlot",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 40,
+        "manager.dont_destroy_on_load_scene": 64,
+        "scene.path": 12,
+        "scene.build_index": 88,
+        "scene.roots": 112,
+        "transform.game_object": 28,
+        "transform.children": 80,
+        "game_object.components": 28,
+        "game_object.name": 60,
+        "object.managed_reference": 16
+      },
+      "method": "unity2023_1_0X32"
+    },
+    {
+      "version": [
+        2023,
+        1,
+        4,
+        6702
+      ],
+      "width": 64,
+      "anchor": "PROLOGUE_LOAD_X64",
+      "path": "InlineSpare",
+      "reference": "RootSlot",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 72,
+        "manager.dont_destroy_on_load_scene": 112,
+        "scene.path": 16,
+        "scene.build_index": 152,
+        "scene.roots": 232,
+        "transform.game_object": 48,
+        "transform.children": 112,
+        "game_object.components": 48,
+        "game_object.name": 96,
+        "object.managed_reference": 24
+      },
+      "method": "unity2023_1_4X64"
+    },
+    {
+      "version": [
+        2023,
+        1,
+        4,
+        6702
+      ],
+      "width": 32,
+      "anchor": "SCENE_AT_GETTER_X86",
+      "path": "Pointer",
+      "reference": "RootSlot",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 40,
+        "manager.dont_destroy_on_load_scene": 64,
+        "scene.path": 12,
+        "scene.build_index": 88,
+        "scene.roots": 148,
+        "transform.game_object": 28,
+        "transform.children": 80,
+        "game_object.components": 28,
+        "game_object.name": 60,
+        "object.managed_reference": 16
+      },
+      "method": "unity2023_1_4X32"
+    },
+    {
+      "version": [
+        2023,
+        2,
+        0,
+        54845
+      ],
+      "width": 64,
+      "anchor": "PROLOGUE_LOAD_X64",
+      "path": "InlineSpare",
+      "reference": "RootSlot",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 72,
+        "manager.dont_destroy_on_load_scene": 112,
+        "scene.path": 16,
+        "scene.build_index": 152,
+        "scene.roots": 232,
+        "transform.game_object": 32,
+        "transform.children": 96,
+        "game_object.components": 32,
+        "game_object.name": 80,
+        "object.managed_reference": 24
+      },
+      "method": "unity2023_2_0X64"
+    },
+    {
+      "version": [
+        2023,
+        2,
+        0,
+        54845
+      ],
+      "width": 32,
+      "anchor": "SCENE_AT_GETTER_X86",
+      "path": "Pointer",
+      "reference": "RootSlot",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 40,
+        "manager.dont_destroy_on_load_scene": 64,
+        "scene.path": 12,
+        "scene.build_index": 88,
+        "scene.roots": 148,
+        "transform.game_object": 20,
+        "transform.children": 72,
+        "game_object.components": 20,
+        "game_object.name": 52,
+        "object.managed_reference": 16
+      },
+      "method": "unity2023_2_0X32"
+    },
+    {
+      "version": [
+        6000,
+        0,
+        59,
+        10268
+      ],
+      "width": 32,
+      "anchor": "SCENE_AT_GETTER_X86",
+      "path": "Pointer",
+      "reference": "RootSlot",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 40,
+        "manager.dont_destroy_on_load_scene": 64,
+        "scene.path": 12,
+        "scene.build_index": 88,
+        "scene.roots": 152,
+        "transform.game_object": 20,
+        "transform.children": 72,
+        "game_object.components": 20,
+        "game_object.name": 52,
+        "object.managed_reference": 16
+      },
+      "method": "unity6000_0_59X32"
+    },
+    {
+      "version": [
+        6000,
+        1,
+        0,
+        41298
+      ],
+      "width": 32,
+      "anchor": "SCENE_AT_GETTER_X86",
+      "path": "Pointer",
+      "reference": "RootSlot",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 40,
+        "manager.dont_destroy_on_load_scene": 64,
+        "scene.path": 12,
+        "scene.build_index": 88,
+        "scene.roots": 148,
+        "transform.game_object": 20,
+        "transform.children": 72,
+        "game_object.components": 20,
+        "game_object.name": 52,
+        "object.managed_reference": 16
+      },
+      "method": "unity6000_1_0X32"
+    },
+    {
+      "version": [
+        6000,
+        2,
+        0,
+        53701
+      ],
+      "width": 64,
+      "anchor": "SCENE_COUNT_GETTER_X64",
+      "path": "InlineSpare",
+      "reference": "RootSlot",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 72,
+        "manager.dont_destroy_on_load_scene": 112,
+        "scene.path": 16,
+        "scene.build_index": 152,
+        "scene.roots": 232,
+        "transform.game_object": 32,
+        "transform.children": 96,
+        "game_object.components": 32,
+        "game_object.name": 80,
+        "object.managed_reference": 24
+      },
+      "method": "unity6000_2_0X64"
+    },
+    {
+      "version": [
+        6000,
+        2,
+        2,
+        14734
+      ],
+      "width": 32,
+      "anchor": "SCENE_AT_GETTER_X86",
+      "path": "Pointer",
+      "reference": "RootSlot",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 40,
+        "manager.dont_destroy_on_load_scene": 64,
+        "scene.path": 12,
+        "scene.build_index": 88,
+        "scene.roots": 152,
+        "transform.game_object": 20,
+        "transform.children": 72,
+        "game_object.components": 20,
+        "game_object.name": 52,
+        "object.managed_reference": 16
+      },
+      "method": "unity6000_2_2X32"
+    },
+    {
+      "version": [
+        6000,
+        3,
+        0,
+        34572
+      ],
+      "width": 64,
+      "anchor": "SCENE_COUNT_GETTER_X64",
+      "path": "InlineSpare",
+      "reference": "RootSlot",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 72,
+        "manager.dont_destroy_on_load_scene": 112,
+        "scene.path": 16,
+        "scene.build_index": 152,
+        "scene.roots": 232,
+        "transform.game_object": 32,
+        "transform.children": 72,
+        "game_object.components": 32,
+        "game_object.name": 80,
+        "object.managed_reference": 24
+      },
+      "method": "unity6000_3_0X64"
+    },
+    {
+      "version": [
+        6000,
+        3,
+        0,
+        34572
+      ],
+      "width": 32,
+      "anchor": "SCENE_AT_GETTER_X86",
+      "path": "Pointer",
+      "reference": "RootSlot",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 40,
+        "manager.dont_destroy_on_load_scene": 64,
+        "scene.path": 12,
+        "scene.build_index": 88,
+        "scene.roots": 152,
+        "transform.game_object": 20,
+        "transform.children": 40,
+        "game_object.components": 20,
+        "game_object.name": 52,
+        "object.managed_reference": 16
+      },
+      "method": "unity6000_3_0X32"
+    },
+    {
+      "version": [
+        6000,
+        5,
+        0,
+        46204
+      ],
+      "width": 64,
+      "anchor": "SCENE_COUNT_GETTER_X64",
+      "path": "InlineSpare",
+      "reference": "RootSlot",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 72,
+        "manager.dont_destroy_on_load_scene": 112,
+        "scene.path": 16,
+        "scene.build_index": 152,
+        "scene.roots": 272,
+        "transform.game_object": 40,
+        "transform.children": 80,
+        "game_object.components": 40,
+        "game_object.name": 88,
+        "object.managed_reference": 32
+      },
+      "method": "unity6000_5_0X64"
+    },
+    {
+      "version": [
+        6000,
+        5,
+        0,
+        46204
+      ],
+      "width": 32,
+      "anchor": "SCENE_AT_GETTER_X86",
+      "path": "Pointer",
+      "reference": "RootSlot",
+      "offsets": {
+        "manager.scenes": 8,
+        "manager.active_scene": 40,
+        "manager.dont_destroy_on_load_scene": 64,
+        "scene.path": 16,
+        "scene.build_index": 92,
+        "scene.roots": 192,
+        "transform.game_object": 32,
+        "transform.children": 64,
+        "game_object.components": 32,
+        "game_object.name": 64,
+        "object.managed_reference": 24
+      },
+      "method": "unity6000_5_0X32"
+    }
+  ],
+  "unix": {
+    "width": 64,
+    "anchor": "UNIX_X64",
+    "path": "Pointer",
+    "reference": "CachedObject",
+    "offsets": {
+      "manager.scenes": 8,
+      "manager.active_scene": 72,
+      "manager.dont_destroy_on_load_scene": 112,
+      "scene.path": 16,
+      "scene.build_index": 152,
+      "scene.roots": 176,
+      "transform.game_object": 48,
+      "transform.children": 112,
+      "game_object.components": 48,
+      "game_object.name": 96,
+      "object.managed_reference": 40
+    }
+  }
+}

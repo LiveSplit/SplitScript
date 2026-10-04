@@ -2166,17 +2166,39 @@ fn unity_context_discovers_and_snapshots_scenes() {
 
         whileAttached {
             if !current.loadedScenes.isEmpty() {
-                print(`{current.activeScene.index}:{current.activeScene.name}:{current.loadedScenes[0].name}:{current.persistentScene.name}:{current.playerName}`)
+                let persistent = current.persistentScene else return
+                print(`{current.activeScene.index}:{current.activeScene.name}:{current.loadedScenes[0].name}:{persistent.name}:{current.playerName}`)
             }
         }
     "#;
     let (mut store, instance) = execute_with_mock_host(source);
 
-    let mut unity_player = vec![0; 0x200];
+    let mut unity_player = vec![0; 0x600];
     unity_player[0..2].copy_from_slice(&0x5a4du16.to_le_bytes());
     unity_player[0x3c..0x40].copy_from_slice(&0x80u32.to_le_bytes());
     unity_player[0x80..0x84].copy_from_slice(&0x0000_4550u32.to_le_bytes());
     unity_player[0x98..0x9a].copy_from_slice(&0x020bu16.to_le_bytes());
+    for (offset, value) in [
+        (0x118, 0x200u32),
+        (0x11c, 0x400),
+        (0x210, 16),
+        (0x214, 0x80000040),
+        (0x254, 0x80000070),
+        (0x284, 0xa0),
+        (0x2a0, 0x300),
+        (0x328, 0xfeef04bd),
+    ] {
+        unity_player[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+    }
+    for (offset, value) in [
+        (0x20e, 1u16),
+        (0x24e, 1),
+        (0x27e, 1),
+        (0x330, 4),
+        (0x332, 2018),
+    ] {
+        unity_player[offset..offset + 2].copy_from_slice(&value.to_le_bytes());
+    }
     let signature = [
         0x48, 0x83, 0xec, 0x20, 0x4c, 0x8b, 0x15, 0, 0, 0, 0, 0x33, 0xf6,
     ];
@@ -2202,15 +2224,16 @@ fn unity_context_discovers_and_snapshots_scenes() {
     let player_name = 0x5b00u64;
     let mut manager = vec![0; 0x120];
     manager[0x18..0x1c].copy_from_slice(&1u32.to_le_bytes());
-    manager[0x28..0x30].copy_from_slice(&loaded_scene_table.to_le_bytes());
+    manager[0x08..0x10].copy_from_slice(&loaded_scene_table.to_le_bytes());
     manager[0x48..0x50].copy_from_slice(&active_scene.to_le_bytes());
     manager[0x80..0x88].copy_from_slice(&persistent_path.to_le_bytes());
     manager[0x108..0x10c].copy_from_slice(&(-1i32).to_le_bytes());
     let mut scene = vec![0; 0xa0];
     scene[0x10..0x18].copy_from_slice(&scene_path.to_le_bytes());
     scene[0x98..0x9c].copy_from_slice(&(-1i32).to_le_bytes());
-    scene.resize(0xb8, 0);
+    scene.resize(0xc0, 0);
     scene[0xb0..0xb8].copy_from_slice(&root_node.to_le_bytes());
+    scene[0xb8..0xc0].copy_from_slice(&root_node.to_le_bytes());
     let mut path = vec![0; 128];
     let path_text = b"Assets/Scenes/Forest.unity";
     path[..path_text.len()].copy_from_slice(path_text);
@@ -2218,18 +2241,19 @@ fn unity_context_discovers_and_snapshots_scenes() {
     let persistent_path_text = b"Assets/Scenes/DontDestroyOnLoad.unity";
     persistent_path_bytes[..persistent_path_text.len()].copy_from_slice(persistent_path_text);
     let mut root_node_bytes = vec![0; 24];
-    root_node_bytes[..8].copy_from_slice(&root_node.to_le_bytes());
+    root_node_bytes[..8].copy_from_slice(&(active_scene + 0xb0).to_le_bytes());
+    root_node_bytes[8..16].copy_from_slice(&(active_scene + 0xb0).to_le_bytes());
     root_node_bytes[16..24].copy_from_slice(&world_transform.to_le_bytes());
     let mut world_transform_bytes = vec![0; 0x88];
     world_transform_bytes[0x30..0x38].copy_from_slice(&world_object.to_le_bytes());
     world_transform_bytes[0x70..0x78].copy_from_slice(&children.to_le_bytes());
     world_transform_bytes[0x80..0x88].copy_from_slice(&1u64.to_le_bytes());
     let mut world_object_bytes = vec![0; 0x68];
-    world_object_bytes[0x60..0x68].copy_from_slice(&world_native_name.to_le_bytes());
+    world_object_bytes[0x60..0x68].copy_from_slice(&world_name.to_le_bytes());
     let mut player_transform_bytes = vec![0; 0x88];
     player_transform_bytes[0x30..0x38].copy_from_slice(&player_object.to_le_bytes());
     let mut player_object_bytes = vec![0; 0x68];
-    player_object_bytes[0x60..0x68].copy_from_slice(&player_native_name.to_le_bytes());
+    player_object_bytes[0x60..0x68].copy_from_slice(&player_name.to_le_bytes());
     let mut world_name_bytes = vec![0; 128];
     world_name_bytes[..5].copy_from_slice(b"World");
     let mut player_name_bytes = vec![0; 128];

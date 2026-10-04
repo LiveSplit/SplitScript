@@ -88,6 +88,18 @@ fn il2cpp_generic_storage_profiles() {
 }
 
 #[test]
+fn unity_scene_components_runtime() {
+    run_layout_fixtures(
+        "scene-components",
+        "tests/unity_scene_components_runtime.mjs",
+        [(
+            "native",
+            include_str!("../tests/unity_scene_components.split"),
+        )],
+    );
+}
+
+#[test]
 fn il2cpp_instruction_decoder_runtime() {
     run_layout_fixtures(
         "instruction-decoder",

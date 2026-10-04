@@ -52,6 +52,10 @@ fn fixtures() -> BTreeMap<String, String> {
         "update the auto-profile fixture when the explicit API changes"
     );
     BTreeMap::from([
+        (
+            "unity-scenes".into(),
+            include_str!("../tests/unity_scenes_size.split").into(),
+        ),
         ("native".into(), "state \"game.exe\" {}".into()),
         (
             "il2cpp-set".into(),

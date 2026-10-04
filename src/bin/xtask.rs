@@ -46,6 +46,20 @@ const COMPILE_FIXTURES: &[CompileFixture] = &[
 
 const RUNTIME_FIXTURES: &[RuntimeFixture] = &[
     RuntimeFixture {
+        source: "tests/unity_scenes.split",
+        output: "unity_scenes_debug.wasm",
+        profile: "debug",
+        harness: "tests/unity_scenes_runtime.mjs",
+        extra_arguments: &[],
+    },
+    RuntimeFixture {
+        source: "tests/unity_scenes.split",
+        output: "unity_scenes_release.wasm",
+        profile: "release",
+        harness: "tests/unity_scenes_runtime.mjs",
+        extra_arguments: &[],
+    },
+    RuntimeFixture {
         source: "tests/managed_metadata_budget.split",
         output: "managed_metadata_budget_debug.wasm",
         profile: "debug",

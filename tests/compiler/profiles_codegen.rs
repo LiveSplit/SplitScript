@@ -1271,6 +1271,29 @@ fn reachable_managed_snapshot_types_have_gc_layouts() {
 }
 
 #[test]
+fn native_scene_readers_follow_provider_context_demand() {
+    let (_, managed) = release_emission(include_str!("../il2cpp_profile_explicit_x64.split"));
+    assert!(
+        !managed
+            .function_names()
+            .any(|name| { name.contains("UnityScene") || name.contains("UnityGameObject") })
+    );
+    let (_, scenes) = release_emission(
+        "state Unity [\"game.exe\"] { scene = unity.scenes.active(); } whileAttached { print(current.scene.name) }",
+    );
+    assert!(
+        scenes
+            .function_names()
+            .any(|name| name.contains("UnitySceneProfileSelect"))
+    );
+    assert!(!scenes.function_names().any(|name| {
+        name.contains("UnityGameObject")
+            || name.contains("UnityIl2Cpp")
+            || name.contains("MonoModule")
+    }));
+}
+
+#[test]
 fn unity_hierarchy_components_produce_typed_live_references() {
     let source = r#"
         image "Assembly-CSharp" {

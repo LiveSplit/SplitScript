@@ -1,6 +1,6 @@
 # ASR follow-up: October 2026 porting plan
 
-Status: steps 0–3 completed on 2026-10-04. Steps 4–6 remain; scene-manager profiles and readers are next.
+Status: steps 0–4 completed on 2026-10-04; steps 5–6 remain.
 This is a finite follow-up to the [completed Unity migration](UNITY_FINISH.md),
 not a reopening of its optimization work.
 
@@ -409,3 +409,57 @@ under the existing memory guard; the agent did not launch the game.
 
 The next bounded slice is step 4 (scenes), followed by step 5 (scanner parity)
 and step 6 (final verification). General optimizer work remains outside this plan.
+
+
+## Checkpoint: step 4 — native scene layouts and readers
+
+Imported all 29 measured Windows layouts from the pinned final ASR scene catalog,
+plus its existing Unix x64 fallback. The reproducible importer is
+`scripts/import-unity-scene-profiles.py`; `--check` verifies the generated private
+standard-library descriptor and `tests/fixtures/unity-scene-profiles.json`.
+Selection compares player patch and pointer width and ignores the fourth version
+part, preserving the 2018.2, 2023.1 and Unity 6 layout reversions. Unsupported
+Windows versions remain pending. Discovery checks every anchor match for a
+consistent global, retries while the manager is uninitialized, and reconsiders
+module selection when UnityPlayer loads after the executable. Engines embedded
+in the Windows executable are supported. Unix fallback remains x64-only and
+unmeasured; no native Linux/macOS scene-game validation is claimed.
+
+Loaded scenes now use the actual dynamic array, rechecking its header after
+snapshotting all entries. Paths support pointers, inline NULs, inline spare-byte
+lengths and spilled strings. Roots traverse forward from the embedded sentinel,
+including empty rings. GameObject names use the corrected two-pointer path;
+the obsolete extra dereference was removed. Children and components use profile
+offsets, and components follow either cached objects or indirect root slots.
+The typed `component<T>()` interface is unchanged. Native traversal retains
+finite limits; no managed length/count keywords or new syntax were introduced.
+
+`persistent()` now returns `UnityScene?!`: successful `None` on 5.6.0–5.6.1,
+`Some(snapshot)` where the scene exists, and errors for failed reads. Callers,
+examples, tests and the standard-library/porting documentation were updated.
+State retains its preceding value after failed scene/array reads, while an
+absent persistent scene is an accepted value.
+
+Independent fixtures specify memory shapes separately from the imported offsets.
+They cover all catalog versions, just-below patch boundaries, fourth-part
+variation, both widths, pointer/inline/spilled paths, empty/forward/broken roots,
+loaded-vs-waiting decoys, changed array headers, persistent absence, failed reads,
+conflicting anchors, engine-in-executable discovery, cancellation and reattachment.
+The component probe passes 159 cases in each build profile; the focused compiler
+checks cover snapshot typing, native-scene demand, typed components and the
+standard-library catalog. The final public scene matrix passes 150 cases in
+each build profile, including missing-version retries and late UnityPlayer loads.
+Header/profile reads use one synchronous helper and one async retry edge, avoiding
+continuation duplication. The checkpoint is frozen at
+`target/asr-followup/04-scenes/`.
+
+All 38 pre-existing size fixtures remain unchanged, including Lunistice
+at 33,022 / 104,790 bytes with unchanged scratch, read capacity and initial pages.
+Its source and executable bytes are unchanged; only the embedded compiler
+revision differs from the step-3 artifact confirmed by the user. Native scenes
+are demanded only by scripts that use them. A dedicated `unity-scenes` fixture
+now extends the size gate to this subsystem; its same-source pre-change Release
+measurement was 12,419 bytes. Final measurements are recorded in `BASELINES.md`.
+
+After this step, only scanner parity (step 5) and final verification (step 6)
+remain. No optimizer work was added.
