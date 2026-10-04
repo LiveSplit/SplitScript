@@ -4,6 +4,59 @@ use super::catalogs_types::TypedExpressionCounter;
 use super::*;
 
 #[test]
+fn signature_simd_follows_process_scan_demand() {
+    use wasmparser::{Operator, Parser, Payload};
+    let mut scalar_features = WasmFeatures::all();
+    scalar_features.remove(WasmFeatures::SIMD | WasmFeatures::RELAXED_SIMD);
+    for profile in [
+        splitscript::BuildProfile::Debug,
+        splitscript::BuildProfile::Release,
+    ] {
+        let compile = |source| {
+            splitscript::compile_with_options(
+                source,
+                splitscript::CompilerOptions {
+                    profile,
+                    ..Default::default()
+                },
+            )
+            .unwrap()
+        };
+        let scan = compile(include_str!("../signature_boundaries.split"));
+        Validator::new_with_features(WasmFeatures::all())
+            .validate_all(&scan)
+            .unwrap();
+        assert!(
+            Validator::new_with_features(scalar_features)
+                .validate_all(&scan)
+                .is_err()
+        );
+        let mut vector_load = false;
+        let mut candidate_mask = false;
+        for payload in Parser::new(0).parse_all(&scan) {
+            if let Payload::CodeSectionEntry(body) = payload.unwrap() {
+                for op in body.get_operators_reader().unwrap() {
+                    match op.unwrap() {
+                        Operator::V128Load { .. } => vector_load = true,
+                        Operator::I8x16Bitmask => candidate_mask = true,
+                        _ => {}
+                    }
+                }
+            }
+        }
+        assert!(vector_load && candidate_mask);
+        for source in [
+            r#"state "game.exe" {}"#,
+            include_str!("../signature_slice.split"),
+        ] {
+            Validator::new_with_features(scalar_features)
+                .validate_all(&compile(source))
+                .unwrap();
+        }
+    }
+}
+
+#[test]
 fn gc_nulls_use_compact_encoding_in_both_profiles() {
     fn check_nulls(mut reader: wasmparser::OperatorsReader<'_>) -> usize {
         let mut count = 0;

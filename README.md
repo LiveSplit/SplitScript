@@ -155,6 +155,27 @@ or choose a host UI; load the generated `.wasm` through the host's normal local
 module workflow. Older host engines that disable WebAssembly GC cannot
 instantiate it.
 
+The emitted modules use the following post-MVP features as needed. There is
+currently no configurable MVP-only target; a host must enable WebAssembly GC
+and its reference-type dependencies.
+
+| Feature | Use in generated scripts |
+| --- | --- |
+| GC and reference types | Structs, arrays, strings, collections, snapshots and async frames. |
+| Typed function references | Closures and callbacks via `call_ref`. |
+| Bulk-memory data segments | Passive literal data used to construct GC byte arrays. |
+| Sign-extension instructions | Narrow signed integer conversions. |
+| Non-trapping float-to-integer conversions | Saturating numeric casts. |
+| Fixed-width 128-bit SIMD | Process signature scans filter 16 candidate starts at once, then verify complete matches. Only scripts retaining the scanner emit these instructions. |
+
+The compiler does not currently emit relaxed SIMD, atomics/threads, memory64,
+multiple memories, tail calls, Wasm exception handling or stack switching.
+Script errors use ordinary result values, and async suspension uses explicit
+frames. Multi-value returns are not currently used for language values. The
+module's linear memory uses 32-bit addresses even when reading a 64-bit game's
+process addresses. Array-based `Signature.findIn` currently uses scalar reads
+from GC storage; the SIMD scanner operates on the existing linear read buffer.
+
 The repository also contains ports and deterministic runtime fixtures used as
 implementation evidence. They are not the user guide, are not compatibility
 promises, and should not be treated as templates for new scripts.

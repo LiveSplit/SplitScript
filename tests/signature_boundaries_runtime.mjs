@@ -10,6 +10,7 @@ const patterns = [
     [[0, 0, 0], [0, 0, 0]],
     [Array.from({length: 255}, (_, i) => (i * 37 + 0x81) & 255), Array(255).fill(255)],
     [[0, 0, 0xaa, 0xbb], [255, 255, 255, 255]],
+    [[...Array(16).fill(0), 0xab], [...Array(16).fill(0), 255]],
 ];
 let cases = 0;
 
@@ -92,6 +93,21 @@ for (let pattern = 0; pattern < patterns.length; pattern++) {
 }
 // No invented bytes before a one-byte first-page fragment (ASR #178).
 await run({pattern: 5, start: 4095, size: 256, hits: [4093]});
+// Every SIMD lane, the scalar tail and a later decoy must preserve the first
+// complete match. Include a nibble anchor that also matches the filler bytes,
+// and a constrained byte after sixteen leading wildcards.
+for (const pattern of [0, 1, 2, 6]) {
+    const len = patterns[pattern][0].length;
+    for (const count of [15, 16, 17, 31, 32, 33]) {
+        await run({pattern, start: 3, size: count + len - 1});
+        for (let lane = 0; lane < Math.min(count, 17); lane++) {
+            await run({pattern, start: 3, size: count + len - 1, hits: [3 + lane]});
+        }
+    }
+    for (let lane = 0; lane < 16; lane++) {
+        await run({pattern, start: 3, size: 96 + len, hits: [3 + lane, 67]});
+    }
+}
 // Cooperative continuation beyond one 512 KiB window.
 await run({start: 7, size: 1_200_000, denied: [1, 127, 128, 200], hits: [1_100_000]});
 // Waiting scans restart after absence, preserving retries.

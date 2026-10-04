@@ -15,7 +15,7 @@ use super::super::memory_plan::{AbiReadScratch, ScratchRegion};
 use super::super::{GcLayout, Type, emit_result_error, emit_result_success, memarg};
 pub(super) fn compile_scan_process_range(abi: &Abi, scan: ScratchRegion) -> Function {
     let scan_start = scan.start();
-    let mut function = Function::new([(2, ValType::I64), (7, ValType::I32)]);
+    let mut function = Function::new([(2, ValType::I64), (10, ValType::I32)]);
     let process = 0;
     let address = 1;
     let size = 2;
@@ -31,8 +31,34 @@ pub(super) fn compile_scan_process_range(abi: &Abi, scan: ScratchRegion) -> Func
     let matched = 12;
     let step = 13;
     let readable = 14;
+    let anchor = 15;
+    let lanes = 16;
+    let filtered_end = 17;
 
     function
+        // Select the first constrained byte once per bounded scan. Leading
+        // wildcards must not turn the vector filter into an unconditional hit.
+        // For an all-wildcard pattern the last byte is a valid, harmless anchor.
+        .instruction(&Instruction::Block(BlockType::Empty))
+        .instruction(&Instruction::Loop(BlockType::Empty))
+        .instruction(&Instruction::LocalGet(anchor))
+        .instruction(&Instruction::LocalGet(len))
+        .instruction(&Instruction::I32Const(1))
+        .instruction(&Instruction::I32Sub)
+        .instruction(&Instruction::I32GeU)
+        .instruction(&Instruction::BrIf(1))
+        .instruction(&Instruction::LocalGet(mask))
+        .instruction(&Instruction::LocalGet(anchor))
+        .instruction(&Instruction::I32Add)
+        .instruction(&Instruction::I32Load8U(memarg()))
+        .instruction(&Instruction::BrIf(1))
+        .instruction(&Instruction::LocalGet(anchor))
+        .instruction(&Instruction::I32Const(1))
+        .instruction(&Instruction::I32Add)
+        .instruction(&Instruction::LocalSet(anchor))
+        .instruction(&Instruction::Br(0))
+        .instruction(&Instruction::End)
+        .instruction(&Instruction::End)
         .instruction(&Instruction::Block(BlockType::Empty))
         .instruction(&Instruction::Loop(BlockType::Empty))
         .instruction(&Instruction::LocalGet(offset))
@@ -154,6 +180,63 @@ pub(super) fn compile_scan_process_range(abi: &Abi, scan: ScratchRegion) -> Func
         .instruction(&Instruction::LocalGet(candidates))
         .instruction(&Instruction::I32GeU)
         .instruction(&Instruction::BrIf(1))
+        // Test 16 candidate starts together, then fully verify the first
+        // surviving lane. Filter each block only once: common anchors fall back
+        // to scalar verification within that block, without repeated vectors.
+        // Since all 16 complete patterns fit in this successful
+        // read, the anchor vector cannot touch stale overlap or unread bytes.
+        // Fewer than 16 remaining candidates use the scalar matcher below.
+        .instruction(&Instruction::LocalGet(index))
+        .instruction(&Instruction::I32Const(16))
+        .instruction(&Instruction::I32Add)
+        .instruction(&Instruction::LocalSet(filtered_end))
+        .instruction(&Instruction::LocalGet(candidates))
+        .instruction(&Instruction::LocalGet(index))
+        .instruction(&Instruction::I32Sub)
+        .instruction(&Instruction::I32Const(16))
+        .instruction(&Instruction::I32GeU)
+        .instruction(&Instruction::If(BlockType::Empty))
+        .instruction(&Instruction::I32Const(scan_start))
+        .instruction(&Instruction::LocalGet(index))
+        .instruction(&Instruction::I32Add)
+        .instruction(&Instruction::LocalGet(anchor))
+        .instruction(&Instruction::I32Add)
+        .instruction(&Instruction::V128Load(memarg()))
+        .instruction(&Instruction::LocalGet(mask))
+        .instruction(&Instruction::LocalGet(anchor))
+        .instruction(&Instruction::I32Add)
+        .instruction(&Instruction::V128Load8Splat(memarg()))
+        .instruction(&Instruction::V128And)
+        .instruction(&Instruction::LocalGet(needle))
+        .instruction(&Instruction::LocalGet(anchor))
+        .instruction(&Instruction::I32Add)
+        .instruction(&Instruction::V128Load8Splat(memarg()))
+        .instruction(&Instruction::I8x16Eq)
+        .instruction(&Instruction::I8x16Bitmask)
+        .instruction(&Instruction::LocalTee(lanes))
+        .instruction(&Instruction::I32Eqz)
+        .instruction(&Instruction::If(BlockType::Empty))
+        .instruction(&Instruction::LocalGet(filtered_end))
+        .instruction(&Instruction::LocalSet(index))
+        .instruction(&Instruction::Br(2))
+        .instruction(&Instruction::End)
+        .instruction(&Instruction::LocalGet(index))
+        .instruction(&Instruction::LocalGet(lanes))
+        .instruction(&Instruction::I32Ctz)
+        .instruction(&Instruction::I32Add)
+        .instruction(&Instruction::LocalSet(index))
+        .instruction(&Instruction::Else)
+        .instruction(&Instruction::LocalGet(candidates))
+        .instruction(&Instruction::LocalSet(filtered_end))
+        .instruction(&Instruction::End)
+        // Verify a surviving block with the original scalar loop. The group
+        // boundary replaces its old bound; there is no per-candidate SIMD gate.
+        .instruction(&Instruction::Block(BlockType::Empty))
+        .instruction(&Instruction::Loop(BlockType::Empty))
+        .instruction(&Instruction::LocalGet(index))
+        .instruction(&Instruction::LocalGet(filtered_end))
+        .instruction(&Instruction::I32GeU)
+        .instruction(&Instruction::BrIf(1))
         .instruction(&Instruction::I32Const(1))
         .instruction(&Instruction::LocalSet(matched))
         .instruction(&Instruction::I32Const(0))
@@ -206,6 +289,9 @@ pub(super) fn compile_scan_process_range(abi: &Abi, scan: ScratchRegion) -> Func
         .instruction(&Instruction::I32Const(1))
         .instruction(&Instruction::I32Add)
         .instruction(&Instruction::LocalSet(index))
+        .instruction(&Instruction::Br(0))
+        .instruction(&Instruction::End)
+        .instruction(&Instruction::End)
         .instruction(&Instruction::Br(0))
         .instruction(&Instruction::End)
         .instruction(&Instruction::End)

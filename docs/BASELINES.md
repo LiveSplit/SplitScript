@@ -3225,3 +3225,47 @@ Tiny differences caused by adding unused declarations are checked through
 decoded demand rather than raw file length: type-index encoding and size-based
 cleanup can change bytes without adding features. The reviewed size gate and
 exact unreachable-signature-constructor comparison remain in place.
+
+## Fixed-width SIMD signature filtering (2026-10-04)
+
+Release measurements from the working tree based on `1988efe`. Process signature
+scanning now uses fixed-width 128-bit SIMD to filter sixteen candidate starts
+against the first constrained pattern byte. Empty blocks are skipped; candidate
+blocks use the existing scalar verifier, with its bound restricted to that block.
+The vector check runs outside that scalar loop so dense anchors do not introduce
+a second per-candidate gate. Tails shorter than sixteen candidates remain scalar.
+All loads stay within a successful host read. Buffer sizes, page fallback,
+cooperative limits, retry and cancellation are unchanged.
+
+| Fixture | Before | SIMD | Change |
+| --- | ---: | ---: | ---: |
+| Lunistice, explicit profile | 33,022 | 33,022 | 0 |
+| Lunistice, automatic selection | 104,942 | 105,068 | +126 |
+| Native scenes | 28,515 | 28,641 | +126 |
+| Dynamic process-scan APIs | 8,021 | 8,147 | +126 |
+| Literal scan regression fixture | 3,796 | 3,969 | +173 |
+
+Of the 43 fixtures, 22 are unchanged. Eighteen add 126 code bytes; the two
+explicit Unix Mono fixtures add 129 in their inlined scan polls. The literal
+scanner fixture adds 126 scanner bytes plus 13 selection bytes and 34 data bytes
+for a new leading-wildcard regression pattern. No fixture gains function/type
+counts, host imports, scratch, read capacity or initial pages. Apart from that
+test pattern, source fingerprints and static data are unchanged. Array-only
+signature methods retain no SIMD scanner; their GC storage is still read scalarly.
+
+Debug and Release pass 1,390 boundary/oracle cases each, including every SIMD
+lane, short tails, leading wildcards, poisoned failed reads, partial pages and
+first-match ordering. The 47 dynamic scan cases, ownership/interleaving/slice
+tests, process-scan/scan-any scenarios and 150 scene cases pass in both profiles.
+Four compiler checks pass, including validation with SIMD disabled for scripts
+without process scanning. Base/DLC Lunistice fixtures, formatting and Clippy pass.
+
+A small warmed Node v24.14.0 comparison scans 8 MiB of repeated bytes with no
+match, alternating the previous scalar artifact and the new one. The median
+clear-miss times were 5.07 ms scalar and 1.27 ms SIMD; a deliberately dense nibble
+anchor measured 7.55 and 7.51 ms. Both perform 2,048 host reads. These synthetic
+numbers check the local tradeoff, not game or cross-engine performance guarantees.
+
+Artifacts and hashes are in `target/signature-simd/`. The explicit Lunistice
+source is unchanged. No game was launched. All jobs used the existing serialized
+memory guards; the final runtime matrix peaked at 117.8 MiB.
