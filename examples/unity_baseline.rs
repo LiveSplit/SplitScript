@@ -45,7 +45,7 @@ fn schema(provider: &str, field: &str) -> String {
 
 fn fixtures() -> BTreeMap<String, String> {
     let lunistice = include_str!("lunistice.split").replace("\r\n", "\n");
-    let selector = "Unity.il2cpp(Il2CppProfile.unity2022_3_0f1X64())";
+    let selector = "Unity.il2cpp(Il2CppProfile.unity2022_2_0f1X64())";
     assert_eq!(
         lunistice.matches(selector).count(),
         1,

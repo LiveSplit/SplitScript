@@ -1,6 +1,6 @@
 # ASR follow-up: October 2026 porting plan
 
-Status: researched and planned on 2026-10-04; implementation has not started.
+Status: implementation started on 2026-10-04. Steps 0 and 1 are complete. Steps 2–6 remain; Mono profiles are next.
 This is a finite follow-up to the [completed Unity migration](UNITY_FINISH.md),
 not a reopening of its optimization work.
 
@@ -85,15 +85,26 @@ selection and timer behavior. Preserve an original-source comparison artifact
 through the change so source-fingerprint churn cannot hide a size regression.
 No compatibility aliases, migration diagnostics or migration guide are needed.
 
-**Important dependency:** SplitScript has supplemental IL2CPP storage facts
-that ASR does not supply. The current importer joins `classValueTypeBit` by old
-profile names; plain-class resolution also relies on audited `byval_arg` and
-definition-member relationships. Re-keying the catalog must not silently drop
-those facts or guess them for new 2018.1/2018.2 entries. Extend the hash-verified
-header/PDB evidence in `scripts/import-il2cpp-storage.py`,
-`scripts/unity-pdb/`, and `tests/fixtures/il2cpp-storage-profiles.json` to the
-new measured profiles. Reuse an existing fact only with verified layout
-equivalence. Keep explicit/custom profiles independent of automatic tables.
+**Supplemental storage facts (resolved in step 1):** SplitScript needs class
+storage facts beyond ASR's catalog. The sixteen boundary players were checked
+against hash-verified PDBs, including the relative `byval_arg` and definition
+members used for plain-class resolution. The fixture collection supplies
+2018.3.0f2; its class/type headers match f1 byte-for-byte after LF normalization.
+
+Those measurements exposed an unsafe assumption in the proposed re-keying:
+`classValueTypeBit` changes *inside* ASR profile ranges. For example, the measured
+2018.3 x64 bit is 2345, while the previously audited 2018.4 bit is 2353; the
+2020.2 x64 bit is 2449, while 2021.3 stores it at 351. Do not extrapolate these
+bits across a boundary profile's range. Step 1 removes the runtime bit field and
+classifies inflated generic storage through its immediate `System.ValueType`
+parent. Other parents, including a null parent for generic interfaces, represent
+reference storage. Value storage still uses the measured instance size. Parent
+metadata is read only by demanded collection operations, with work charges and
+checked reads. The bit measurements remain evidence, not runtime inputs.
+
+The reproducible imports live in `scripts/import-il2cpp-storage.py`,
+`scripts/il2cpp_profile_data.py`, `scripts/unity-pdb/`, and the two IL2CPP fixture
+catalogs. Explicit/custom profiles remain independent of automatic tables.
 
 ### 2. IL2CPP discovery: replace the old route, without another framework
 
@@ -242,10 +253,10 @@ runtime fixtures; add all new runtime scenarios to `src/bin/xtask.rs`.
 
 ## Size, resources and stopping rules
 
-The tracked `tests/baselines/unity.json` now records **26,151 bytes explicit /
+At the start, `tests/baselines/unity.json` recorded **26,151 bytes explicit /
 109,217 bytes automatic** for Lunistice with `release-size-optimized-wasm`.
-Its compiler stamp is `0a0686da94e1`; these are stored measurements, not a fresh
-build of the inspected HEAD. Step 0 establishes the actual starting point.
+Its compiler stamp was `0a0686da94e1`. Step 0 reproduced those measurements
+exactly at `bff00fe`; step 1 now records **26,142 / 108,592 bytes**.
 The old 32,121-byte result used an earlier output pipeline and is historical.
 Do not reset the new budget upward to it or compare different pipelines.
 
@@ -259,7 +270,7 @@ cost before accepting a baseline update. Do not weaken functionality or alter
 the measurement pipeline to make a number smaller.
 
 All compiler/build/runtime commands remain serialized through
-`scripts/run_limited.py`: at most 1,536 MiB for native builds and 768 MiB for
+`scripts/run_limited.py`: at most 3,072 MiB for native builds and 768 MiB for
 compiler/runtime runs, with existing smaller limits for lightweight checks.
 Do not launch a broad build farm, raise caps, or clean caches for this plan.
 Use synthetic fixtures for the width/platform matrix. A short Lunistice demo
@@ -272,3 +283,47 @@ are closed, with tested behavior and reviewed demand-driven size results.
 Optional scanner tuning does not extend the finish line. General compiler
 optimizations, field/property syntax, raw UTF-16 APIs, new container semantics,
 native time managers and extra platform support remain separate work.
+
+
+## Completed checkpoint: steps 0–1
+
+Implemented on 2026-10-04:
+
+- Imported ASR's final sixteen IL2CPP profiles and removed superseded constructors.
+  Automatic selection uses the three-part patch floor, ignores the fourth part,
+  rejects pre-2018.1 players, and can reattach after rejection. Explicit/custom
+  selection still omits version detection and the automatic catalog.
+- Verified all sixteen profiles against PDBs (176 core facts and 32 class-member
+  relationships). Replaced the unstable supplemental bit as described above.
+  Updated independent fixtures for early-2018 field strides, 2020.2 indirect
+  image starts, and 6000.6 cached-class offsets. Existing plain-class resolution
+  already covers #172 and remains in place.
+- Updated callers and documentation; Lunistice changes only its profile name.
+  No source aliases, migration layer, or new syntax were introduced.
+
+Verification: 87 automatic profile/boundary/rejection/reattachment cases;
+explicit x86/x64/custom/invalid-profile cases; 26 selected registered runtime
+scenarios covering nested collections and snapshots; all seven private metadata
+adapter suites in Debug and Release (including 336 ordinary and 256 generic
+storage cases per build profile); eight focused compiler demand/width tests;
+PDB and profile importer checks; Rust formatting; base-game and DLC Lunistice
+fixtures. The user reported that the delivered Lunistice checkpoint works.
+The final checkpoint is byte-identical to that tested artifact.
+
+The reviewed 38-fixture size report is committed in `tests/baselines/unity.json`.
+Lunistice is 26,142 bytes explicit (-9) / 108,592 automatic (-625). Demanded
+IL2CPP collection fixtures grow 19–28 bytes for parent-based classification;
+non-Unity and explicit Mono sizes are unchanged. All scratch/read capacities
+and initial page counts are unchanged. See `BASELINES.md` for the full rationale.
+
+Local testable artifacts, frozen source, and reports:
+`target/asr-followup/00-baseline/` and `target/asr-followup/01-il2cpp-profiles/`.
+The latter contains `checkpoint.json` with the exact source/artifact hashes.
+Build/test logs are in `target/asr-followup/01-*.log`.
+
+This checkpoint validates layouts and preserves current discovery. Real early
+2018 attachment coverage still depends on step 3's export-based discovery;
+synthetic profile fixtures must not be presented as that live-game coverage.
+The next commit-sized slice is step 2 (Mono profiles), followed by discovery,
+scenes, scanner changes, and final verification. No optimization project was
+added to the remaining scope.

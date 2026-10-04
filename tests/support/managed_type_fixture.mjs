@@ -52,7 +52,7 @@ export function writeManagedArrayType(fixture, {mono, width, family = 'V2', ptr,
             if (mono) {
                 ptr(type, klass); number(klass + (p === 8n ? 0x1cn : 0x10n), 4, Number(2n * p) + shape.bytes);
             } else writeIl2cppPlainType(fixture, {ptr, number}, type, klass, shape.bytes);
-        } else if (kind === 0x15) writeGenericType({mono, width, ptr, number, cachedClass: klass}, type, shape.value ?? false, shape.bytes ?? 16);
+        } else if (kind === 0x15) writeGenericType({mono, width, ptr, number, cachedClass: klass, memory: fixture.memory}, type, shape.value ?? false, shape.bytes ?? 16);
         return result;
     };
     const array = typeOf([element]);
@@ -87,7 +87,7 @@ export function writeIl2cppPlainType(fixture, {ptr, number}, type, klass, valueB
     return klass;
 }
 
-export function writeGenericType({mono, width, ptr, number, cachedClass}, typeAddress, value = false, valueBytes = 16) {
+export function writeGenericType({mono, width, ptr, number, cachedClass, parentClass, memory}, typeAddress, value = false, valueBytes = 16) {
     const bytes = width / 8;
     number(typeAddress + BigInt(bytes + 2), 1, 0x15);
     const klass = cachedClass ?? typeAddress + 0x10000000n, descriptor = klass + 0x400n;
@@ -95,9 +95,27 @@ export function writeGenericType({mono, width, ptr, number, cachedClass}, typeAd
     const size = klass + BigInt(mono ? (width === 64 ? 0x1c : 0x10) : (width === 64 ? 0xf8 : 0x80));
     const cached = descriptor + BigInt((mono ? 4 : 3) * bytes);
     ptr(typeAddress, descriptor); ptr(cached, klass);
-    number(flags, 1, value ? (mono ? 4 : 128) : 0);
+    const parentSlot = klass + BigInt(width === 64 ? 0x58 : 0x2c);
+    // Keep an existing reference class hierarchy when adding its generic type.
+    if (!mono && parentClass === undefined && memory &&
+        Array.from({length:bytes}, (_,i) => memory.has(parentSlot + BigInt(i))).every(Boolean)) {
+        parentClass = Array.from({length:bytes}, (_,i) => BigInt(memory.get(parentSlot + BigInt(i))) << BigInt(i*8))
+            .reduce((a,b) => a | b, 0n);
+    }
+    if (mono) number(flags, 1, value ? 4 : 0);
+    else if (parentClass !== undefined && !value) {
+        ptr(klass + BigInt(width === 64 ? 0x58 : 0x2c), parentClass);
+    } else {
+        const parent = klass + 0x600n, name = klass + 0x800n, namespace = klass + 0x900n;
+        ptr(klass + BigInt(width === 64 ? 0x58 : 0x2c), parent);
+        ptr(parent + BigInt(2 * bytes), name); ptr(parent + BigInt(3 * bytes), namespace);
+        for (const [address, text] of [[name, value ? 'ValueType' : 'Object'], [namespace, 'System']]) {
+            const encoded = new TextEncoder().encode(text);
+            for (let i = 0; i < 256; i++) number(address + BigInt(i), 1, encoded[i] ?? 0);
+        }
+    }
     number(size, 4, 2 * bytes + valueBytes);
-    return {klass, descriptor, flags, size, cached};
+    return {klass, descriptor, flags: mono ? flags : klass + BigInt(width === 64 ? 0x58 : 0x2c), size, cached};
 }
 
 // Explicit object headers for schema snapshots; the Mono vtable is independent

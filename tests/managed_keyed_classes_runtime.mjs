@@ -82,7 +82,7 @@ for (const parallel of [false, true]) for (const active of [false, true]) for (c
         const type = nested ? writeVectorElementType({mono,width,family,ptr,number,fixture:f,referenceClass:other},memberType,other,0x12) : memberType;
         const parent = BigInt(mono ? (wide ? 0x30 : family === 'V1Cattrs' ? 0x24 : 0x20) : (wide ? 0x58 : 0x2c));
         ptr(other + parent, mode.endsWith('derived') ? 0x14000n : mode.endsWith('cycle') ? other : 0);
-        if (mode.includes('generic')) writeGenericType({mono,width,ptr,number,cachedClass:mode.endsWith('exact')?0x14000n:other},type);
+        if (mode.includes('generic')) writeGenericType({mono,width,ptr,number,cachedClass:mode.endsWith('exact')?0x14000n:other, parentClass:mode.endsWith('derived')?0x14000n:mode.endsWith('cycle')?other:0n},type);
         else writeManagedClassType(f,{mono,width,ptr,number},type,other);
         if (mode.endsWith('unreadable')) memory.delete(type);
         for (const field of candidate.outer.slice(-2)) number(candidate.object+BigInt(field[1]),4,0);

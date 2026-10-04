@@ -10,7 +10,7 @@ The authoritative source for this port is
 | --- | --- |
 | Attach to `Lunistice.exe`, then `Lunistice-Demo.exe` | Ordered process list in `state` |
 | Cancel initialization when the process closes | Generated process-lifetime attach continuation |
-| Unity IL2CPP measured 2022.3 registration discovery | `state Unity.il2cpp(Il2CppProfile.unity2022_3_0f1X64())` prepares the generated schema binder |
+| Unity IL2CPP measured 2022.2 registration discovery | `state Unity.il2cpp(Il2CppProfile.unity2022_2_0f1X64())` prepares the generated schema binder |
 | `Assembly-CSharp`, `GameManager`, and `Timer` lookup | Top-level `image` and `class` declarations |
 | Original/DLC GameManager binding race | Attachment-wide enum conditions and explicit `from` names |
 | C# property backing fields | Transparent `<Name>k__BackingField` matching |

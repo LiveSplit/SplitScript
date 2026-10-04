@@ -1350,7 +1350,10 @@ namespace Unity {
                 let player = await process.module("UnityPlayer.dll")
                 let version = retry player.fileVersion()
                 print(`Unity IL2CPP: player {version.major}.{version.minor}.{version.build}.{version.privatePart}`)
-                let profile = Il2CppProfile.select(version, width)
+                let profile = match Il2CppProfile.select(version, width) {
+                    Ok(profile) => profile,
+                    Err(error) => { print(error); await process.closed() },
+                }
                 let runtime = await Unity.discoverIl2cpp(module, profile)
                 return UnityRuntime { backend: UnityRuntimeBackend.Il2cpp, il2cpp: Some(runtime), mono: None }
             }
@@ -1680,7 +1683,7 @@ namespace Unity {
 /// Select a concrete managed backend through the public provider
 ///
 /// ```splitscript
-/// state Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64()) ["game.exe"] {}
+/// state Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64()) ["game.exe"] {}
 /// ```
 @representation(enum, nullable)
 @valueUsage(structField, localVariable)
@@ -1694,7 +1697,7 @@ private enum UnityRuntimeBackend {
     /// Select the IL2CPP 2019 layout
     ///
     /// ```splitscript
-    /// state Unity.il2cpp(Il2CppProfile.unity2019_4_41f2X64()) ["game.exe"] {}
+    /// state Unity.il2cpp(Il2CppProfile.unity2019_1_0f2X64()) ["game.exe"] {}
     /// ```
     Il2cpp,
 
@@ -2065,11 +2068,9 @@ private struct UnityClassNames {
         return self.unboxedSize(class, size)? as i32
     }
 
-    private fn il2cppGenericSize(typeAddress: address, dataOffset: u64?, instanceSize: u64?, cachedOffset: u64?, valueTypeBit: u64?, charge: () -> bool) -> i32! {
+    private fn il2cppGenericSize(typeAddress: address, dataOffset: u64?, instanceSize: u64?, cachedOffset: u64?, parentOffset: u64, charge: () -> bool) -> i32! {
         let data = dataOffset else throw "Unity profile lacks type data metadata"
         let cached = cachedOffset else throw "Unity profile lacks generic class metadata"
-        let bit = valueTypeBit else throw "Unity profile lacks value type metadata"
-        if bit > 524287 { throw "Unity value type metadata offset is invalid" }
         if !(charge)() { throw "managed read work limit exceeded" }
         let generic = self.pointer(typeAddress, data)?
         if generic == 0 { throw "Unity collection generic descriptor is null" }
@@ -2077,8 +2078,15 @@ private struct UnityClassNames {
         let class = self.pointer(generic, cached)?
         if class == 0 { throw "Unity collection generic class is not initialized" }
         if !(charge)() { throw "managed read work limit exceeded" }
-        let flags = process.read<u8>(self.member(class, bit / 8, 1)?)?
-        if (flags & ((1 as u8) << ((bit % 8) as u8))) == 0 { return 0 }
+        // Generic structs derive directly from System.ValueType. The old
+        // valuetype bit moves even within an ASR profile's version range.
+        let parent = self.pointer(class, parentOffset)?
+        // Generic interfaces have no parent and still use reference storage.
+        if parent == 0 { return 0 }
+        if !(charge)() { throw "managed read work limit exceeded" }
+        if self.text(parent, self.name)? != "ValueType" { return 0 }
+        if !(charge)() { throw "managed read work limit exceeded" }
+        if self.text(parent, self.namespace)? != "System" { return 0 }
         let size = instanceSize else throw "Unity profile lacks instance size metadata"
         if !(charge)() { throw "managed read work limit exceeded" }
         return self.unboxedSize(class, size)? as i32
@@ -9176,7 +9184,7 @@ struct UnityGameObject {
 /// Discover a typed Unity runtime
 ///
 /// ```splitscript
-/// let unityRuntime = await Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64())
+/// let unityRuntime = await Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())
 /// ```
 @representation(gcStruct, nullable)
 @valueUsage(structField, enumPayload, stateField, localVariable)
@@ -9188,7 +9196,7 @@ private struct UnityModule {
     /// Inspect the assemblies metadata root
     ///
     /// ```splitscript
-    /// let runtime = await Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64())
+    /// let runtime = await Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())
     /// let assembliesAddress = runtime.assemblies
     /// ```
     assemblies: address,
@@ -9200,7 +9208,7 @@ private struct UnityModule {
     /// Inspect the type-information table
     ///
     /// ```splitscript
-    /// let runtime = await Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64())
+    /// let runtime = await Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())
     /// let typeInformation = runtime.typeInfoTable
     /// ```
     typeInfoTable: address,
@@ -9215,7 +9223,7 @@ private struct UnityModule {
     /// Read the Unity process pointer size
     ///
     /// ```splitscript
-    /// let runtime = await Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64())
+    /// let runtime = await Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())
     /// let unityPointerBytes = runtime.pointerSize
     /// ```
     pointerSize: u32,
@@ -9229,7 +9237,7 @@ private struct UnityModule {
     /// Find a managed assembly
     ///
     /// ```splitscript
-    /// let unity = await Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64())
+    /// let unity = await Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())
     /// let image = await unity.image("Assembly-CSharp")
     /// ```
     fn image(
@@ -9269,7 +9277,7 @@ private struct UnityModule {
             fieldValue: self.profile.fieldValue, stride: self.profile.fieldStride }
         let types = UnityCollectionTypes { names, charge, mono: false,
             plainClass: (type, data) => self.collectionTypeClass(type, data, charge),
-            genericSize: (type, data, size) => names.il2cppGenericSize(type, data, size, self.profile.genericCachedClass, self.profile.classValueTypeBit, charge),
+            genericSize: (type, data, size) => names.il2cppGenericSize(type, data, size, self.profile.genericCachedClass, self.profile.classParent, charge),
             data: self.profile.typeData, kindOffset: self.profile.typeKind,
             cached: self.profile.genericCachedClass,
             instanceSize: self.profile.classInstanceSize, fieldType: self.profile.fieldType }
@@ -9296,7 +9304,7 @@ private struct UnityModule {
             fieldValue: self.profile.fieldValue, stride: self.profile.fieldStride }
         let types = UnityCollectionTypes { names, charge, mono: false,
             plainClass: (type, data) => self.collectionTypeClass(type, data, charge),
-            genericSize: (type, data, size) => names.il2cppGenericSize(type, data, size, self.profile.genericCachedClass, self.profile.classValueTypeBit, charge),
+            genericSize: (type, data, size) => names.il2cppGenericSize(type, data, size, self.profile.genericCachedClass, self.profile.classParent, charge),
             data: self.profile.typeData, kindOffset: self.profile.typeKind,
             cached: self.profile.genericCachedClass,
             instanceSize: self.profile.classInstanceSize, fieldType: self.profile.fieldType }
@@ -9332,7 +9340,7 @@ private struct UnityModule {
             name: self.profile.className, namespace: self.profile.classNamespace, declaring: None }
         let types = UnityCollectionTypes { names, charge, mono: false,
             plainClass: (type, data) => self.collectionTypeClass(type, data, charge),
-            genericSize: (type, data, size) => names.il2cppGenericSize(type, data, size, self.profile.genericCachedClass, self.profile.classValueTypeBit, charge),
+            genericSize: (type, data, size) => names.il2cppGenericSize(type, data, size, self.profile.genericCachedClass, self.profile.classParent, charge),
             kindOffset: self.profile.typeKind, fieldType: self.profile.fieldType,
             data: self.profile.typeData, cached: self.profile.genericCachedClass, instanceSize: self.profile.classInstanceSize }
         return types.storageMember(type, 0)?.validateStorage(bytes, kinds)
@@ -9343,7 +9351,7 @@ private struct UnityModule {
             name: self.profile.className, namespace: self.profile.classNamespace, declaring: None }
         let types = UnityCollectionTypes { names, charge, mono: false,
             plainClass: (type, data) => self.collectionTypeClass(type, data, charge),
-            genericSize: (type, data, size) => names.il2cppGenericSize(type, data, size, self.profile.genericCachedClass, self.profile.classValueTypeBit, charge),
+            genericSize: (type, data, size) => names.il2cppGenericSize(type, data, size, self.profile.genericCachedClass, self.profile.classParent, charge),
             kindOffset: self.profile.typeKind, fieldType: self.profile.fieldType,
             data: self.profile.typeData, cached: self.profile.genericCachedClass, instanceSize: self.profile.classInstanceSize }
         return types.arrayElementType(type, self.profile.classFields)
@@ -9354,7 +9362,7 @@ private struct UnityModule {
             name: self.profile.className, namespace: self.profile.classNamespace, declaring: None }
         let types = UnityCollectionTypes { names, charge, mono: false,
             plainClass: (type, data) => self.collectionTypeClass(type, data, charge),
-            genericSize: (type, data, size) => names.il2cppGenericSize(type, data, size, self.profile.genericCachedClass, self.profile.classValueTypeBit, charge),
+            genericSize: (type, data, size) => names.il2cppGenericSize(type, data, size, self.profile.genericCachedClass, self.profile.classParent, charge),
             kindOffset: self.profile.typeKind, fieldType: self.profile.fieldType,
             data: self.profile.typeData, cached: self.profile.genericCachedClass, instanceSize: self.profile.classInstanceSize }
         return types.classFromType(type)
@@ -9365,7 +9373,7 @@ private struct UnityModule {
             name: self.profile.className, namespace: self.profile.classNamespace, declaring: None }
         let types = UnityCollectionTypes { names, charge, mono: false,
             plainClass: (type, data) => self.collectionTypeClass(type, data, charge),
-            genericSize: (type, data, size) => names.il2cppGenericSize(type, data, size, self.profile.genericCachedClass, self.profile.classValueTypeBit, charge),
+            genericSize: (type, data, size) => names.il2cppGenericSize(type, data, size, self.profile.genericCachedClass, self.profile.classParent, charge),
             kindOffset: self.profile.typeKind, fieldType: self.profile.fieldType,
             data: self.profile.typeData, cached: None, instanceSize: self.profile.classInstanceSize }
         let namespace = names.member(class, self.profile.classNamespace, names.width)?
@@ -9378,7 +9386,7 @@ private struct UnityModule {
             name: self.profile.className, namespace: self.profile.classNamespace, declaring: None }
         let types = UnityCollectionTypes { names, charge, mono: false,
             plainClass: (type, data) => self.collectionTypeClass(type, data, charge),
-            genericSize: (type, data, size) => names.il2cppGenericSize(type, data, size, self.profile.genericCachedClass, self.profile.classValueTypeBit, charge),
+            genericSize: (type, data, size) => names.il2cppGenericSize(type, data, size, self.profile.genericCachedClass, self.profile.classParent, charge),
             kindOffset: self.profile.typeKind, fieldType: self.profile.fieldType,
             data: self.profile.typeData, cached: self.profile.genericCachedClass, instanceSize: self.profile.classInstanceSize }
         let namespace = names.member(class, self.profile.classNamespace, names.width)?
@@ -9394,7 +9402,7 @@ private struct UnityModule {
             fieldValue: self.profile.fieldValue, stride: self.profile.fieldStride }
         let types = UnityCollectionTypes { names, charge, mono: false,
             plainClass: (type, data) => self.collectionTypeClass(type, data, charge),
-            genericSize: (type, data, size) => names.il2cppGenericSize(type, data, size, self.profile.genericCachedClass, self.profile.classValueTypeBit, charge),
+            genericSize: (type, data, size) => names.il2cppGenericSize(type, data, size, self.profile.genericCachedClass, self.profile.classParent, charge),
             kindOffset: self.profile.typeKind, fieldType: self.profile.fieldType,
             data: self.profile.typeData, cached: self.profile.genericCachedClass, instanceSize: self.profile.classInstanceSize }
         types.storageMember(type, 0)?.validateStorage(names.width as u32, 1 << 0x12)?
@@ -9412,7 +9420,7 @@ private struct UnityModule {
             fieldValue: self.profile.fieldValue, stride: self.profile.fieldStride }
         let types = UnityCollectionTypes { names, charge, mono: false,
             plainClass: (type, data) => self.collectionTypeClass(type, data, charge),
-            genericSize: (type, data, size) => names.il2cppGenericSize(type, data, size, self.profile.genericCachedClass, self.profile.classValueTypeBit, charge),
+            genericSize: (type, data, size) => names.il2cppGenericSize(type, data, size, self.profile.genericCachedClass, self.profile.classParent, charge),
             kindOffset: self.profile.typeKind, fieldType: self.profile.fieldType,
             data: self.profile.typeData, cached: None, instanceSize: self.profile.classInstanceSize }
         return fields.listLayout(class, types, current => self.fieldCount(current, names))
@@ -9596,7 +9604,7 @@ private struct UnityModule {
 /// Discover a typed Unity image
 ///
 /// ```splitscript
-/// let runtime = await Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64())
+/// let runtime = await Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())
 /// let assemblyImage = await runtime.image("Assembly-CSharp")
 /// ```
 @representation(gcStruct, nullable)
@@ -9609,7 +9617,7 @@ private struct UnityImage {
     /// Inspect a Unity image address
     ///
     /// ```splitscript
-    /// let runtime = await Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64())
+    /// let runtime = await Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())
     /// let image = await runtime.image("Assembly-CSharp")
     /// let imageAddress = image.address
     /// ```
@@ -9627,7 +9635,7 @@ private struct UnityImage {
     /// Find a managed class
     ///
     /// ```splitscript
-    /// let unity = await Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64())
+    /// let unity = await Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())
     /// let image = await unity.image("Assembly-CSharp")
     /// let gameManager = await image.class("GameManager")
     /// ```
@@ -9681,7 +9689,7 @@ private struct UnityImage {
 /// Discover a typed Unity class
 ///
 /// ```splitscript
-/// let runtime = await Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64())
+/// let runtime = await Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())
 /// let image = await runtime.image("Assembly-CSharp")
 /// let playerClass = await image.class("Player")
 /// ```
@@ -9695,7 +9703,7 @@ private struct UnityClass {
     /// Inspect a Unity class address
     ///
     /// ```splitscript
-    /// let runtime = await Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64())
+    /// let runtime = await Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())
     /// let image = await runtime.image("Assembly-CSharp")
     /// let player = await image.class("Player")
     /// let classAddress = player.address
@@ -9719,7 +9727,7 @@ private struct UnityClass {
     /// Find a field offset
     ///
     /// ```splitscript
-    /// let unity = await Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64())
+    /// let unity = await Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())
     /// let image = await unity.image("Assembly-CSharp")
     /// let gameManager = await image.class("GameManager")
     /// let healthOffset = await gameManager.field("health")
@@ -9740,7 +9748,7 @@ private struct UnityClass {
     /// Try multiple field names
     ///
     /// ```splitscript
-    /// let unity = await Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64())
+    /// let unity = await Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())
     /// let image = await unity.image("Assembly-CSharp")
     /// let gameManager = await image.class("GameManager")
     /// let levelField = await gameManager.fieldAny(["currentLevel", "level"])
@@ -9839,7 +9847,7 @@ private struct UnityClass {
     /// Find static storage
     ///
     /// ```splitscript
-    /// let unity = await Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64())
+    /// let unity = await Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())
     /// let image = await unity.image("Assembly-CSharp")
     /// let gameManager = await image.class("GameManager")
     /// let staticTable = await gameManager.staticTable()
@@ -9857,7 +9865,7 @@ private struct UnityClass {
     /// Find a singleton instance
     ///
     /// ```splitscript
-    /// let unity = await Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64())
+    /// let unity = await Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())
     /// let image = await unity.image("Assembly-CSharp")
     /// let gameManager = await image.class("GameManager")
     /// let instance = await gameManager.staticInstance(["Instance", "_instance"])
@@ -9880,7 +9888,7 @@ private struct UnityClass {
 /// Discover a typed Unity field
 ///
 /// ```splitscript
-/// let runtime = await Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64())
+/// let runtime = await Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())
 /// let image = await runtime.image("Assembly-CSharp")
 /// let player = await image.class("Player")
 /// let healthField = await player.fieldAny(["health", "_health"])
@@ -9895,7 +9903,7 @@ private struct UnityField {
     /// Read a discovered field offset
     ///
     /// ```splitscript
-    /// let runtime = await Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64())
+    /// let runtime = await Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())
     /// let image = await runtime.image("Assembly-CSharp")
     /// let player = await image.class("Player")
     /// let field = await player.fieldAny(["health", "_health"])
@@ -9910,7 +9918,7 @@ private struct UnityField {
     /// Read a discovered field index
     ///
     /// ```splitscript
-    /// let runtime = await Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64())
+    /// let runtime = await Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())
     /// let image = await runtime.image("Assembly-CSharp")
     /// let player = await image.class("Player")
     /// let field = await player.fieldAny(["level", "_level"])
@@ -9928,7 +9936,7 @@ private struct UnityField {
     /// Retain the declaring class during private schema binding
     ///
     /// ```splitscript
-    /// let runtime = await Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64())
+    /// let runtime = await Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())
     /// let image = await runtime.image("Assembly-CSharp")
     /// let player = await image.class("Player")
     /// let field = await player.fieldAny(["health"])
@@ -10073,7 +10081,7 @@ struct Il2CppTypeStart {
 /// Choose a measured player layout
 ///
 /// ```splitscript
-/// let profile = Il2CppProfile.unity2021_3_11f1X64()
+/// let profile = Il2CppProfile.unity2020_2_0f1X64()
 /// ```
 @representation(gcStruct, nullable)
 @valueUsage(structField, enumPayload, stateField, localVariable, globalVariable)
@@ -10086,7 +10094,7 @@ struct Il2CppProfile {
     /// Inspect a measured layout fact
     ///
     /// ```splitscript
-    /// let profile = Il2CppProfile.unity2021_3_11f1X64()
+    /// let profile = Il2CppProfile.unity2020_2_0f1X64()
     /// let fact = profile.pointerSize
     /// ```
     pointerSize: PointerSize,
@@ -10098,7 +10106,7 @@ struct Il2CppProfile {
     /// Inspect a measured layout fact
     ///
     /// ```splitscript
-    /// let profile = Il2CppProfile.unity2021_3_11f1X64()
+    /// let profile = Il2CppProfile.unity2020_2_0f1X64()
     /// let fact = profile.assemblyImage
     /// ```
     assemblyImage: u64,
@@ -10110,7 +10118,7 @@ struct Il2CppProfile {
     /// Inspect a measured layout fact
     ///
     /// ```splitscript
-    /// let profile = Il2CppProfile.unity2021_3_11f1X64()
+    /// let profile = Il2CppProfile.unity2020_2_0f1X64()
     /// let fact = profile.assemblyName
     /// ```
     assemblyName: u64?,
@@ -10122,7 +10130,7 @@ struct Il2CppProfile {
     /// Inspect a measured layout fact
     ///
     /// ```splitscript
-    /// let profile = Il2CppProfile.unity2021_3_11f1X64()
+    /// let profile = Il2CppProfile.unity2020_2_0f1X64()
     /// let fact = profile.imageAssemblyName
     /// ```
     imageAssemblyName: u64?,
@@ -10134,7 +10142,7 @@ struct Il2CppProfile {
     /// Inspect a measured layout fact
     ///
     /// ```splitscript
-    /// let profile = Il2CppProfile.unity2021_3_11f1X64()
+    /// let profile = Il2CppProfile.unity2020_2_0f1X64()
     /// let fact = profile.imageTypeCount
     /// ```
     imageTypeCount: u64,
@@ -10146,7 +10154,7 @@ struct Il2CppProfile {
     /// Inspect a measured layout fact
     ///
     /// ```splitscript
-    /// let profile = Il2CppProfile.unity2021_3_11f1X64()
+    /// let profile = Il2CppProfile.unity2020_2_0f1X64()
     /// let fact = profile.imageTypeStart
     /// ```
     imageTypeStart: Il2CppTypeStart,
@@ -10158,7 +10166,7 @@ struct Il2CppProfile {
     /// Inspect a measured layout fact
     ///
     /// ```splitscript
-    /// let profile = Il2CppProfile.unity2021_3_11f1X64()
+    /// let profile = Il2CppProfile.unity2020_2_0f1X64()
     /// let fact = profile.className
     /// ```
     className: u64,
@@ -10170,7 +10178,7 @@ struct Il2CppProfile {
     /// Inspect a measured layout fact
     ///
     /// ```splitscript
-    /// let profile = Il2CppProfile.unity2021_3_11f1X64()
+    /// let profile = Il2CppProfile.unity2020_2_0f1X64()
     /// let fact = profile.classNamespace
     /// ```
     classNamespace: u64,
@@ -10182,7 +10190,7 @@ struct Il2CppProfile {
     /// Inspect a measured layout fact
     ///
     /// ```splitscript
-    /// let profile = Il2CppProfile.unity2021_3_11f1X64()
+    /// let profile = Il2CppProfile.unity2020_2_0f1X64()
     /// let fact = profile.classDeclaring
     /// ```
     classDeclaring: u64?,
@@ -10194,7 +10202,7 @@ struct Il2CppProfile {
     /// Inspect a measured layout fact
     ///
     /// ```splitscript
-    /// let profile = Il2CppProfile.unity2021_3_11f1X64()
+    /// let profile = Il2CppProfile.unity2020_2_0f1X64()
     /// let fact = profile.classParent
     /// ```
     classParent: u64,
@@ -10206,7 +10214,7 @@ struct Il2CppProfile {
     /// Inspect a measured layout fact
     ///
     /// ```splitscript
-    /// let profile = Il2CppProfile.unity2021_3_11f1X64()
+    /// let profile = Il2CppProfile.unity2020_2_0f1X64()
     /// let fact = profile.classFields
     /// ```
     classFields: u64,
@@ -10218,7 +10226,7 @@ struct Il2CppProfile {
     /// Inspect a measured layout fact
     ///
     /// ```splitscript
-    /// let profile = Il2CppProfile.unity2021_3_11f1X64()
+    /// let profile = Il2CppProfile.unity2020_2_0f1X64()
     /// let fact = profile.classStatics
     /// ```
     classStatics: u64,
@@ -10230,7 +10238,7 @@ struct Il2CppProfile {
     /// Inspect a measured layout fact
     ///
     /// ```splitscript
-    /// let profile = Il2CppProfile.unity2021_3_11f1X64()
+    /// let profile = Il2CppProfile.unity2020_2_0f1X64()
     /// let fact = profile.classInstanceSize
     /// ```
     classInstanceSize: u64?,
@@ -10242,7 +10250,7 @@ struct Il2CppProfile {
     /// Inspect a measured layout fact
     ///
     /// ```splitscript
-    /// let profile = Il2CppProfile.unity2021_3_11f1X64()
+    /// let profile = Il2CppProfile.unity2020_2_0f1X64()
     /// let fact = profile.classFieldCount
     /// ```
     classFieldCount: u64,
@@ -10254,7 +10262,7 @@ struct Il2CppProfile {
     /// Inspect a measured layout fact
     ///
     /// ```splitscript
-    /// let profile = Il2CppProfile.unity2021_3_11f1X64()
+    /// let profile = Il2CppProfile.unity2020_2_0f1X64()
     /// let fact = profile.genericCachedClass
     /// ```
     genericCachedClass: u64?,
@@ -10266,7 +10274,7 @@ struct Il2CppProfile {
     /// Inspect a measured layout fact
     ///
     /// ```splitscript
-    /// let profile = Il2CppProfile.unity2021_3_11f1X64()
+    /// let profile = Il2CppProfile.unity2020_2_0f1X64()
     /// let fact = profile.typeData
     /// ```
     typeData: u64?,
@@ -10278,7 +10286,7 @@ struct Il2CppProfile {
     /// Inspect a measured layout fact
     ///
     /// ```splitscript
-    /// let profile = Il2CppProfile.unity2021_3_11f1X64()
+    /// let profile = Il2CppProfile.unity2020_2_0f1X64()
     /// let fact = profile.typeKind
     /// ```
     typeKind: u64?,
@@ -10290,7 +10298,7 @@ struct Il2CppProfile {
     /// Inspect a measured layout fact
     ///
     /// ```splitscript
-    /// let profile = Il2CppProfile.unity2021_3_11f1X64()
+    /// let profile = Il2CppProfile.unity2020_2_0f1X64()
     /// let fact = profile.fieldName
     /// ```
     fieldName: u64,
@@ -10302,7 +10310,7 @@ struct Il2CppProfile {
     /// Inspect a measured layout fact
     ///
     /// ```splitscript
-    /// let profile = Il2CppProfile.unity2021_3_11f1X64()
+    /// let profile = Il2CppProfile.unity2020_2_0f1X64()
     /// let fact = profile.fieldType
     /// ```
     fieldType: u64?,
@@ -10314,7 +10322,7 @@ struct Il2CppProfile {
     /// Inspect a measured layout fact
     ///
     /// ```splitscript
-    /// let profile = Il2CppProfile.unity2021_3_11f1X64()
+    /// let profile = Il2CppProfile.unity2020_2_0f1X64()
     /// let fact = profile.fieldValue
     /// ```
     fieldValue: u64,
@@ -10326,188 +10334,82 @@ struct Il2CppProfile {
     /// Inspect a measured layout fact
     ///
     /// ```splitscript
-    /// let profile = Il2CppProfile.unity2021_3_11f1X64()
+    /// let profile = Il2CppProfile.unity2020_2_0f1X64()
     /// let fact = profile.fieldStride
     /// ```
     fieldStride: u64,
 
     // BEGIN GENERATED IL2CPP SELECTION
-    // Exact four-component matches precede the major/minor fallback.
-    private static fn select(version: FileVersion, width: PointerSize) -> Il2CppProfile {
-        if version == v"2018.4.36.54151" {
+    // Choose the newest measured layout at or below the player patch; ignore the build number.
+    private static fn select(version: FileVersion, width: PointerSize) -> Il2CppProfile! {
+        if width != PointerSize.Bit32 && width != PointerSize.Bit64 {
+            throw "IL2CPP requires x86 or x64"
+        }
+        if version.major > 6000 || version.major == 6000 && (version.minor > 6 || version.minor == 6 && version.build >= 0) {
             if width == PointerSize.Bit64 {
-                print("Unity IL2CPP: selected UNITY_2018_4_36F1_X86_64")
-                return Il2CppProfile.unity2018_4_36f1X64()
+                print("Unity IL2CPP: selected UNITY_6000_6_0F1_X86_64")
+                return Il2CppProfile.unity6000_6_0f1X64()
             }
-            print("Unity IL2CPP: selected UNITY_2018_4_36F1_X86")
-            return Il2CppProfile.unity2018_4_36f1X86()
+            print("Unity IL2CPP: selected UNITY_6000_6_0F1_X86")
+            return Il2CppProfile.unity6000_6_0f1X86()
         }
-        if version == v"2019.4.41.9172" {
+        if version.major > 6000 || version.major == 6000 && (version.minor > 5 || version.minor == 5 && version.build >= 0) {
             if width == PointerSize.Bit64 {
-                print("Unity IL2CPP: selected UNITY_2019_4_41F2_X86_64")
-                return Il2CppProfile.unity2019_4_41f2X64()
+                print("Unity IL2CPP: selected UNITY_6000_5_0F1_X86_64")
+                return Il2CppProfile.unity6000_5_0f1X64()
             }
-            print("Unity IL2CPP: selected UNITY_2019_4_41F2_X86")
-            return Il2CppProfile.unity2019_4_41f2X86()
+            print("Unity IL2CPP: selected UNITY_6000_5_0F1_X86")
+            return Il2CppProfile.unity6000_5_0f1X86()
         }
-        if version == v"2020.1.18.38512" {
+        if version.major > 2022 || version.major == 2022 && (version.minor > 2 || version.minor == 2 && version.build >= 0) {
             if width == PointerSize.Bit64 {
-                print("Unity IL2CPP: selected UNITY_2020_1_18F1_X86_64")
-                return Il2CppProfile.unity2020_1_18f1X64()
+                print("Unity IL2CPP: selected UNITY_2022_2_0F1_X86_64")
+                return Il2CppProfile.unity2022_2_0f1X64()
             }
-            print("Unity IL2CPP: selected UNITY_2020_1_18F1_X86")
-            return Il2CppProfile.unity2020_1_18f1X86()
+            print("Unity IL2CPP: selected UNITY_2022_2_0F1_X86")
+            return Il2CppProfile.unity2022_2_0f1X86()
         }
-        if version == v"2021.3.11.23713" {
+        if version.major > 2020 || version.major == 2020 && (version.minor > 2 || version.minor == 2 && version.build >= 0) {
             if width == PointerSize.Bit64 {
-                print("Unity IL2CPP: selected UNITY_2021_3_11F1_X86_64")
-                return Il2CppProfile.unity2021_3_11f1X64()
+                print("Unity IL2CPP: selected UNITY_2020_2_0F1_X86_64")
+                return Il2CppProfile.unity2020_2_0f1X64()
             }
-            print("Unity IL2CPP: selected UNITY_2021_3_11F1_X86")
-            return Il2CppProfile.unity2021_3_11f1X86()
+            print("Unity IL2CPP: selected UNITY_2020_2_0F1_X86")
+            return Il2CppProfile.unity2020_2_0f1X86()
         }
-        if version == v"2022.3.0.4507" {
+        if version.major > 2019 || version.major == 2019 && (version.minor > 1 || version.minor == 1 && version.build >= 0) {
             if width == PointerSize.Bit64 {
-                print("Unity IL2CPP: selected UNITY_2022_3_0F1_X86_64")
-                return Il2CppProfile.unity2022_3_0f1X64()
+                print("Unity IL2CPP: selected UNITY_2019_1_0F2_X86_64")
+                return Il2CppProfile.unity2019_1_0f2X64()
             }
-            print("Unity IL2CPP: selected UNITY_2022_3_0F1_X86")
-            return Il2CppProfile.unity2022_3_0f1X86()
+            print("Unity IL2CPP: selected UNITY_2019_1_0F2_X86")
+            return Il2CppProfile.unity2019_1_0f2X86()
         }
-        if version == v"2023.1.0.2298" {
+        if version.major > 2018 || version.major == 2018 && (version.minor > 3 || version.minor == 3 && version.build >= 0) {
             if width == PointerSize.Bit64 {
-                print("Unity IL2CPP: selected UNITY_2023_1_0F1_X86_64")
-                return Il2CppProfile.unity2023_1_0f1X64()
+                print("Unity IL2CPP: selected UNITY_2018_3_0F1_X86_64")
+                return Il2CppProfile.unity2018_3_0f1X64()
             }
-            print("Unity IL2CPP: selected UNITY_2023_1_0F1_X86")
-            return Il2CppProfile.unity2023_1_0f1X86()
+            print("Unity IL2CPP: selected UNITY_2018_3_0F1_X86")
+            return Il2CppProfile.unity2018_3_0f1X86()
         }
-        if version == v"2023.1.22.16744" {
+        if version.major > 2018 || version.major == 2018 && (version.minor > 2 || version.minor == 2 && version.build >= 0) {
             if width == PointerSize.Bit64 {
-                print("Unity IL2CPP: selected UNITY_2023_1_22F1_X86_64")
-                return Il2CppProfile.unity2023_1_22f1X64()
+                print("Unity IL2CPP: selected UNITY_2018_2_0F2_X86_64")
+                return Il2CppProfile.unity2018_2_0f2X64()
             }
-            print("Unity IL2CPP: selected UNITY_2023_1_22F1_X86")
-            return Il2CppProfile.unity2023_1_22f1X86()
+            print("Unity IL2CPP: selected UNITY_2018_2_0F2_X86")
+            return Il2CppProfile.unity2018_2_0f2X86()
         }
-        if version == v"6000.2.12.40285" {
+        if version.major > 2018 || version.major == 2018 && (version.minor > 1 || version.minor == 1 && version.build >= 0) {
             if width == PointerSize.Bit64 {
-                print("Unity IL2CPP: selected UNITY_6000_2_12F1_X86_64")
-                return Il2CppProfile.unity6000_2_12f1X64()
+                print("Unity IL2CPP: selected UNITY_2018_1_0F1_X86_64")
+                return Il2CppProfile.unity2018_1_0f1X64()
             }
-            print("Unity IL2CPP: selected UNITY_6000_2_12F1_X86")
-            return Il2CppProfile.unity6000_2_12f1X86()
+            print("Unity IL2CPP: selected UNITY_2018_1_0F1_X86")
+            return Il2CppProfile.unity2018_1_0f1X86()
         }
-        if version == v"6000.3.21.9777" {
-            if width == PointerSize.Bit64 {
-                print("Unity IL2CPP: selected UNITY_6000_3_21F1_X86_64")
-                return Il2CppProfile.unity6000_3_21f1X64()
-            }
-            print("Unity IL2CPP: selected UNITY_6000_3_21F1_X86")
-            return Il2CppProfile.unity6000_3_21f1X86()
-        }
-        if version == v"6000.5.10.54518" {
-            if width == PointerSize.Bit64 {
-                print("Unity IL2CPP: selected UNITY_6000_5_10F1_X86_64")
-                return Il2CppProfile.unity6000_5_10f1X64()
-            }
-            print("Unity IL2CPP: selected UNITY_6000_5_10F1_X86")
-            return Il2CppProfile.unity6000_5_10f1X86()
-        }
-        if version == v"6000.7.0.5476" {
-            if width == PointerSize.Bit64 {
-                print("Unity IL2CPP: selected UNITY_6000_7_0A3_X86_64")
-                return Il2CppProfile.unity6000_7_0a3X64()
-            }
-            print("Unity IL2CPP: selected UNITY_6000_7_0A3_X86")
-            return Il2CppProfile.unity6000_7_0a3X86()
-        }
-        if version.major > 6000 || version.major == 6000 && version.minor >= 7 {
-            if width == PointerSize.Bit64 {
-                print("Unity IL2CPP: selected UNITY_6000_7_0A3_X86_64")
-                return Il2CppProfile.unity6000_7_0a3X64()
-            }
-            print("Unity IL2CPP: selected UNITY_6000_7_0A3_X86")
-            return Il2CppProfile.unity6000_7_0a3X86()
-        }
-        if version.major > 6000 || version.major == 6000 && version.minor >= 5 {
-            if width == PointerSize.Bit64 {
-                print("Unity IL2CPP: selected UNITY_6000_5_10F1_X86_64")
-                return Il2CppProfile.unity6000_5_10f1X64()
-            }
-            print("Unity IL2CPP: selected UNITY_6000_5_10F1_X86")
-            return Il2CppProfile.unity6000_5_10f1X86()
-        }
-        if version.major > 6000 || version.major == 6000 && version.minor >= 3 {
-            if width == PointerSize.Bit64 {
-                print("Unity IL2CPP: selected UNITY_6000_3_21F1_X86_64")
-                return Il2CppProfile.unity6000_3_21f1X64()
-            }
-            print("Unity IL2CPP: selected UNITY_6000_3_21F1_X86")
-            return Il2CppProfile.unity6000_3_21f1X86()
-        }
-        if version.major > 6000 || version.major == 6000 && version.minor >= 2 {
-            if width == PointerSize.Bit64 {
-                print("Unity IL2CPP: selected UNITY_6000_2_12F1_X86_64")
-                return Il2CppProfile.unity6000_2_12f1X64()
-            }
-            print("Unity IL2CPP: selected UNITY_6000_2_12F1_X86")
-            return Il2CppProfile.unity6000_2_12f1X86()
-        }
-        if version.major > 2023 || version.major == 2023 && version.minor >= 1 {
-            if width == PointerSize.Bit64 {
-                print("Unity IL2CPP: selected UNITY_2023_1_22F1_X86_64")
-                return Il2CppProfile.unity2023_1_22f1X64()
-            }
-            print("Unity IL2CPP: selected UNITY_2023_1_22F1_X86")
-            return Il2CppProfile.unity2023_1_22f1X86()
-        }
-        if version.major > 2022 || version.major == 2022 && version.minor >= 3 {
-            if width == PointerSize.Bit64 {
-                print("Unity IL2CPP: selected UNITY_2022_3_0F1_X86_64")
-                return Il2CppProfile.unity2022_3_0f1X64()
-            }
-            print("Unity IL2CPP: selected UNITY_2022_3_0F1_X86")
-            return Il2CppProfile.unity2022_3_0f1X86()
-        }
-        if version.major > 2021 || version.major == 2021 && version.minor >= 3 {
-            if width == PointerSize.Bit64 {
-                print("Unity IL2CPP: selected UNITY_2021_3_11F1_X86_64")
-                return Il2CppProfile.unity2021_3_11f1X64()
-            }
-            print("Unity IL2CPP: selected UNITY_2021_3_11F1_X86")
-            return Il2CppProfile.unity2021_3_11f1X86()
-        }
-        if version.major > 2020 || version.major == 2020 && version.minor >= 1 {
-            if width == PointerSize.Bit64 {
-                print("Unity IL2CPP: selected UNITY_2020_1_18F1_X86_64")
-                return Il2CppProfile.unity2020_1_18f1X64()
-            }
-            print("Unity IL2CPP: selected UNITY_2020_1_18F1_X86")
-            return Il2CppProfile.unity2020_1_18f1X86()
-        }
-        if version.major > 2019 || version.major == 2019 && version.minor >= 4 {
-            if width == PointerSize.Bit64 {
-                print("Unity IL2CPP: selected UNITY_2019_4_41F2_X86_64")
-                return Il2CppProfile.unity2019_4_41f2X64()
-            }
-            print("Unity IL2CPP: selected UNITY_2019_4_41F2_X86")
-            return Il2CppProfile.unity2019_4_41f2X86()
-        }
-        if version.major > 2018 || version.major == 2018 && version.minor >= 4 {
-            if width == PointerSize.Bit64 {
-                print("Unity IL2CPP: selected UNITY_2018_4_36F1_X86_64")
-                return Il2CppProfile.unity2018_4_36f1X64()
-            }
-            print("Unity IL2CPP: selected UNITY_2018_4_36F1_X86")
-            return Il2CppProfile.unity2018_4_36f1X86()
-        }
-        if width == PointerSize.Bit64 {
-            print("Unity IL2CPP: selected UNITY_2018_4_36F1_X86_64")
-            return Il2CppProfile.unity2018_4_36f1X64()
-        }
-        print("Unity IL2CPP: selected UNITY_2018_4_36F1_X86")
-        return Il2CppProfile.unity2018_4_36f1X86()
+        throw "IL2CPP player predates the first measured layout (2018.1.0)"
     }
     // END GENERATED IL2CPP SELECTION
 
@@ -10565,34 +10467,171 @@ struct Il2CppProfile {
         return true
     }
 
-    /// Bit offset from the class address of its value-type flag, counting from
-    /// the least significant bit. None means generic reference/value storage cannot be classified.
-    ///
-    /// # Example
-    ///
-    /// Inspect a layout fact
-    ///
-    /// ```splitscript
-    /// let bit = Il2CppProfile.unity2022_3_0f1X64().classValueTypeBit
-    /// ```
-    classValueTypeBit: u64?,
 
     // BEGIN GENERATED IL2CPP PROFILES
-// ASR cf732d3aeac7509c8ab5f29a4d0d28f16487d245.
+// ASR ce7a966028f4e5c5485e14608836466474059429.
 // Generated by scripts/import-il2cpp-profiles.py.
 
-    /// Measured UNITY_2018_4_36F1_X86_64; player file version 2018.4.36.54151.
+    /// Measured UNITY_2018_1_0F1_X86_64; player file version 2018.1.0.30795.
     ///
-    /// Returns the measured layout with separately audited generic storage facts.
+    /// Returns the measured layout with audited class storage relationships.
     ///
     /// # Example
     ///
     /// Select this measured layout
     ///
     /// ```splitscript
-    /// let measured = Il2CppProfile.unity2018_4_36f1X64()
+    /// let measured = Il2CppProfile.unity2018_1_0f1X64()
     /// ```
-    static fn unity2018_4_36f1X64() -> Il2CppProfile {
+    static fn unity2018_1_0f1X64() -> Il2CppProfile {
+        return Il2CppProfile {
+            pointerSize: PointerSize.Bit64,
+            assemblyImage: 0x0,
+            assemblyName: None,
+            imageAssemblyName: Some(0x8),
+            imageTypeCount: 0x1c,
+            imageTypeStart: Il2CppTypeStart.inline(0x18),
+            className: 0x10,
+            classNamespace: 0x18,
+            classDeclaring: Some(0x50),
+            classParent: 0x58,
+            classFields: 0x80,
+            classStatics: 0xb8,
+            classInstanceSize: Some(0xe8),
+            classFieldCount: 0x110,
+            genericCachedClass: Some(0x18),
+            typeData: Some(0x0),
+            typeKind: Some(0xa),
+            fieldName: 0x0,
+            fieldType: Some(0x8),
+            fieldValue: 0x18,
+            fieldStride: 0x28,
+        }
+    }
+
+    /// Measured UNITY_2018_1_0F1_X86; player file version 2018.1.0.30795.
+    ///
+    /// Returns the measured layout with audited class storage relationships.
+    ///
+    /// # Example
+    ///
+    /// Select this measured layout
+    ///
+    /// ```splitscript
+    /// let measured = Il2CppProfile.unity2018_1_0f1X86()
+    /// ```
+    static fn unity2018_1_0f1X86() -> Il2CppProfile {
+        return Il2CppProfile {
+            pointerSize: PointerSize.Bit32,
+            assemblyImage: 0x0,
+            assemblyName: None,
+            imageAssemblyName: Some(0x4),
+            imageTypeCount: 0x10,
+            imageTypeStart: Il2CppTypeStart.inline(0xc),
+            className: 0x8,
+            classNamespace: 0xc,
+            classDeclaring: Some(0x28),
+            classParent: 0x2c,
+            classFields: 0x40,
+            classStatics: 0x5c,
+            classInstanceSize: Some(0x80),
+            classFieldCount: 0xa8,
+            genericCachedClass: Some(0xc),
+            typeData: Some(0x0),
+            typeKind: Some(0x6),
+            fieldName: 0x0,
+            fieldType: Some(0x4),
+            fieldValue: 0xc,
+            fieldStride: 0x18,
+        }
+    }
+
+    /// Measured UNITY_2018_2_0F2_X86_64; player file version 2018.2.0.30296.
+    ///
+    /// Returns the measured layout with audited class storage relationships.
+    ///
+    /// # Example
+    ///
+    /// Select this measured layout
+    ///
+    /// ```splitscript
+    /// let measured = Il2CppProfile.unity2018_2_0f2X64()
+    /// ```
+    static fn unity2018_2_0f2X64() -> Il2CppProfile {
+        return Il2CppProfile {
+            pointerSize: PointerSize.Bit64,
+            assemblyImage: 0x0,
+            assemblyName: None,
+            imageAssemblyName: Some(0x8),
+            imageTypeCount: 0x1c,
+            imageTypeStart: Il2CppTypeStart.inline(0x18),
+            className: 0x10,
+            classNamespace: 0x18,
+            classDeclaring: Some(0x50),
+            classParent: 0x58,
+            classFields: 0x80,
+            classStatics: 0xb8,
+            classInstanceSize: Some(0xf0),
+            classFieldCount: 0x118,
+            genericCachedClass: Some(0x18),
+            typeData: Some(0x0),
+            typeKind: Some(0xa),
+            fieldName: 0x0,
+            fieldType: Some(0x8),
+            fieldValue: 0x18,
+            fieldStride: 0x28,
+        }
+    }
+
+    /// Measured UNITY_2018_2_0F2_X86; player file version 2018.2.0.30296.
+    ///
+    /// Returns the measured layout with audited class storage relationships.
+    ///
+    /// # Example
+    ///
+    /// Select this measured layout
+    ///
+    /// ```splitscript
+    /// let measured = Il2CppProfile.unity2018_2_0f2X86()
+    /// ```
+    static fn unity2018_2_0f2X86() -> Il2CppProfile {
+        return Il2CppProfile {
+            pointerSize: PointerSize.Bit32,
+            assemblyImage: 0x0,
+            assemblyName: None,
+            imageAssemblyName: Some(0x4),
+            imageTypeCount: 0x10,
+            imageTypeStart: Il2CppTypeStart.inline(0xc),
+            className: 0x8,
+            classNamespace: 0xc,
+            classDeclaring: Some(0x28),
+            classParent: 0x2c,
+            classFields: 0x40,
+            classStatics: 0x5c,
+            classInstanceSize: Some(0x88),
+            classFieldCount: 0xb0,
+            genericCachedClass: Some(0xc),
+            typeData: Some(0x0),
+            typeKind: Some(0x6),
+            fieldName: 0x0,
+            fieldType: Some(0x4),
+            fieldValue: 0xc,
+            fieldStride: 0x18,
+        }
+    }
+
+    /// Measured UNITY_2018_3_0F1_X86_64; player file version 2018.3.0.9156.
+    ///
+    /// Returns the measured layout with audited class storage relationships.
+    ///
+    /// # Example
+    ///
+    /// Select this measured layout
+    ///
+    /// ```splitscript
+    /// let measured = Il2CppProfile.unity2018_3_0f1X64()
+    /// ```
+    static fn unity2018_3_0f1X64() -> Il2CppProfile {
         return Il2CppProfile {
             pointerSize: PointerSize.Bit64,
             assemblyImage: 0x0,
@@ -10615,22 +10654,21 @@ struct Il2CppProfile {
             fieldType: Some(0x8),
             fieldValue: 0x18,
             fieldStride: 0x20,
-            classValueTypeBit: Some(0x931),
         }
     }
 
-    /// Measured UNITY_2018_4_36F1_X86; player file version 2018.4.36.54151.
+    /// Measured UNITY_2018_3_0F1_X86; player file version 2018.3.0.9156.
     ///
-    /// Returns the measured layout with separately audited generic storage facts.
+    /// Returns the measured layout with audited class storage relationships.
     ///
     /// # Example
     ///
     /// Select this measured layout
     ///
     /// ```splitscript
-    /// let measured = Il2CppProfile.unity2018_4_36f1X86()
+    /// let measured = Il2CppProfile.unity2018_3_0f1X86()
     /// ```
-    static fn unity2018_4_36f1X86() -> Il2CppProfile {
+    static fn unity2018_3_0f1X86() -> Il2CppProfile {
         return Il2CppProfile {
             pointerSize: PointerSize.Bit32,
             assemblyImage: 0x0,
@@ -10653,22 +10691,21 @@ struct Il2CppProfile {
             fieldType: Some(0x4),
             fieldValue: 0xc,
             fieldStride: 0x14,
-            classValueTypeBit: Some(0x5f1),
         }
     }
 
-    /// Measured UNITY_2019_4_41F2_X86_64; player file version 2019.4.41.9172.
+    /// Measured UNITY_2019_1_0F2_X86_64; player file version 2019.1.0.11155.
     ///
-    /// Returns the measured layout with separately audited generic storage facts.
+    /// Returns the measured layout with audited class storage relationships.
     ///
     /// # Example
     ///
     /// Select this measured layout
     ///
     /// ```splitscript
-    /// let measured = Il2CppProfile.unity2019_4_41f2X64()
+    /// let measured = Il2CppProfile.unity2019_1_0f2X64()
     /// ```
-    static fn unity2019_4_41f2X64() -> Il2CppProfile {
+    static fn unity2019_1_0f2X64() -> Il2CppProfile {
         return Il2CppProfile {
             pointerSize: PointerSize.Bit64,
             assemblyImage: 0x0,
@@ -10691,22 +10728,21 @@ struct Il2CppProfile {
             fieldType: Some(0x8),
             fieldValue: 0x18,
             fieldStride: 0x20,
-            classValueTypeBit: Some(0x971),
         }
     }
 
-    /// Measured UNITY_2019_4_41F2_X86; player file version 2019.4.41.9172.
+    /// Measured UNITY_2019_1_0F2_X86; player file version 2019.1.0.11155.
     ///
-    /// Returns the measured layout with separately audited generic storage facts.
+    /// Returns the measured layout with audited class storage relationships.
     ///
     /// # Example
     ///
     /// Select this measured layout
     ///
     /// ```splitscript
-    /// let measured = Il2CppProfile.unity2019_4_41f2X86()
+    /// let measured = Il2CppProfile.unity2019_1_0f2X86()
     /// ```
-    static fn unity2019_4_41f2X86() -> Il2CppProfile {
+    static fn unity2019_1_0f2X86() -> Il2CppProfile {
         return Il2CppProfile {
             pointerSize: PointerSize.Bit32,
             assemblyImage: 0x0,
@@ -10729,98 +10765,21 @@ struct Il2CppProfile {
             fieldType: Some(0x4),
             fieldValue: 0xc,
             fieldStride: 0x14,
-            classValueTypeBit: Some(0x5d1),
         }
     }
 
-    /// Measured UNITY_2020_1_18F1_X86_64; player file version 2020.1.18.38512.
+    /// Measured UNITY_2020_2_0F1_X86_64; player file version 2020.2.0.8671.
     ///
-    /// Returns the measured layout with separately audited generic storage facts.
+    /// Returns the measured layout with audited class storage relationships.
     ///
     /// # Example
     ///
     /// Select this measured layout
     ///
     /// ```splitscript
-    /// let measured = Il2CppProfile.unity2020_1_18f1X64()
+    /// let measured = Il2CppProfile.unity2020_2_0f1X64()
     /// ```
-    static fn unity2020_1_18f1X64() -> Il2CppProfile {
-        return Il2CppProfile {
-            pointerSize: PointerSize.Bit64,
-            assemblyImage: 0x0,
-            assemblyName: None,
-            imageAssemblyName: Some(0x8),
-            imageTypeCount: 0x1c,
-            imageTypeStart: Il2CppTypeStart.inline(0x18),
-            className: 0x10,
-            classNamespace: 0x18,
-            classDeclaring: Some(0x50),
-            classParent: 0x58,
-            classFields: 0x80,
-            classStatics: 0xb8,
-            classInstanceSize: Some(0xf4),
-            classFieldCount: 0x11c,
-            genericCachedClass: Some(0x18),
-            typeData: Some(0x0),
-            typeKind: Some(0xa),
-            fieldName: 0x0,
-            fieldType: Some(0x8),
-            fieldValue: 0x18,
-            fieldStride: 0x20,
-            classValueTypeBit: Some(0x971),
-        }
-    }
-
-    /// Measured UNITY_2020_1_18F1_X86; player file version 2020.1.18.38512.
-    ///
-    /// Returns the measured layout with separately audited generic storage facts.
-    ///
-    /// # Example
-    ///
-    /// Select this measured layout
-    ///
-    /// ```splitscript
-    /// let measured = Il2CppProfile.unity2020_1_18f1X86()
-    /// ```
-    static fn unity2020_1_18f1X86() -> Il2CppProfile {
-        return Il2CppProfile {
-            pointerSize: PointerSize.Bit32,
-            assemblyImage: 0x0,
-            assemblyName: None,
-            imageAssemblyName: Some(0x4),
-            imageTypeCount: 0x10,
-            imageTypeStart: Il2CppTypeStart.inline(0xc),
-            className: 0x8,
-            classNamespace: 0xc,
-            classDeclaring: Some(0x28),
-            classParent: 0x2c,
-            classFields: 0x40,
-            classStatics: 0x5c,
-            classInstanceSize: Some(0x80),
-            classFieldCount: 0xa8,
-            genericCachedClass: Some(0xc),
-            typeData: Some(0x0),
-            typeKind: Some(0x6),
-            fieldName: 0x0,
-            fieldType: Some(0x4),
-            fieldValue: 0xc,
-            fieldStride: 0x14,
-            classValueTypeBit: Some(0x5d1),
-        }
-    }
-
-    /// Measured UNITY_2021_3_11F1_X86_64; player file version 2021.3.11.23713.
-    ///
-    /// Returns the measured layout with separately audited generic storage facts.
-    ///
-    /// # Example
-    ///
-    /// Select this measured layout
-    ///
-    /// ```splitscript
-    /// let measured = Il2CppProfile.unity2021_3_11f1X64()
-    /// ```
-    static fn unity2021_3_11f1X64() -> Il2CppProfile {
+    static fn unity2020_2_0f1X64() -> Il2CppProfile {
         return Il2CppProfile {
             pointerSize: PointerSize.Bit64,
             assemblyImage: 0x0,
@@ -10843,22 +10802,21 @@ struct Il2CppProfile {
             fieldType: Some(0x8),
             fieldValue: 0x18,
             fieldStride: 0x20,
-            classValueTypeBit: Some(0x15f),
         }
     }
 
-    /// Measured UNITY_2021_3_11F1_X86; player file version 2021.3.11.23713.
+    /// Measured UNITY_2020_2_0F1_X86; player file version 2020.2.0.8671.
     ///
-    /// Returns the measured layout with separately audited generic storage facts.
+    /// Returns the measured layout with audited class storage relationships.
     ///
     /// # Example
     ///
     /// Select this measured layout
     ///
     /// ```splitscript
-    /// let measured = Il2CppProfile.unity2021_3_11f1X86()
+    /// let measured = Il2CppProfile.unity2020_2_0f1X86()
     /// ```
-    static fn unity2021_3_11f1X86() -> Il2CppProfile {
+    static fn unity2020_2_0f1X86() -> Il2CppProfile {
         return Il2CppProfile {
             pointerSize: PointerSize.Bit32,
             assemblyImage: 0x0,
@@ -10881,22 +10839,21 @@ struct Il2CppProfile {
             fieldType: Some(0x4),
             fieldValue: 0xc,
             fieldStride: 0x14,
-            classValueTypeBit: Some(0xbf),
         }
     }
 
-    /// Measured UNITY_2022_3_0F1_X86_64; player file version 2022.3.0.4507.
+    /// Measured UNITY_2022_2_0F1_X86_64; player file version 2022.2.0.56532.
     ///
-    /// Returns the measured layout with separately audited generic storage facts.
+    /// Returns the measured layout with audited class storage relationships.
     ///
     /// # Example
     ///
     /// Select this measured layout
     ///
     /// ```splitscript
-    /// let measured = Il2CppProfile.unity2022_3_0f1X64()
+    /// let measured = Il2CppProfile.unity2022_2_0f1X64()
     /// ```
-    static fn unity2022_3_0f1X64() -> Il2CppProfile {
+    static fn unity2022_2_0f1X64() -> Il2CppProfile {
         return Il2CppProfile {
             pointerSize: PointerSize.Bit64,
             assemblyImage: 0x0,
@@ -10919,22 +10876,21 @@ struct Il2CppProfile {
             fieldType: Some(0x8),
             fieldValue: 0x18,
             fieldStride: 0x20,
-            classValueTypeBit: Some(0x15f),
         }
     }
 
-    /// Measured UNITY_2022_3_0F1_X86; player file version 2022.3.0.4507.
+    /// Measured UNITY_2022_2_0F1_X86; player file version 2022.2.0.56532.
     ///
-    /// Returns the measured layout with separately audited generic storage facts.
+    /// Returns the measured layout with audited class storage relationships.
     ///
     /// # Example
     ///
     /// Select this measured layout
     ///
     /// ```splitscript
-    /// let measured = Il2CppProfile.unity2022_3_0f1X86()
+    /// let measured = Il2CppProfile.unity2022_2_0f1X86()
     /// ```
-    static fn unity2022_3_0f1X86() -> Il2CppProfile {
+    static fn unity2022_2_0f1X86() -> Il2CppProfile {
         return Il2CppProfile {
             pointerSize: PointerSize.Bit32,
             assemblyImage: 0x0,
@@ -10957,326 +10913,21 @@ struct Il2CppProfile {
             fieldType: Some(0x4),
             fieldValue: 0xc,
             fieldStride: 0x14,
-            classValueTypeBit: Some(0xbf),
         }
     }
 
-    /// Measured UNITY_2023_1_0F1_X86_64; player file version 2023.1.0.2298.
+    /// Measured UNITY_6000_5_0F1_X86_64; player file version 6000.5.0.46204.
     ///
-    /// Returns the measured layout with separately audited generic storage facts.
+    /// Returns the measured layout with audited class storage relationships.
     ///
     /// # Example
     ///
     /// Select this measured layout
     ///
     /// ```splitscript
-    /// let measured = Il2CppProfile.unity2023_1_0f1X64()
+    /// let measured = Il2CppProfile.unity6000_5_0f1X64()
     /// ```
-    static fn unity2023_1_0f1X64() -> Il2CppProfile {
-        return Il2CppProfile {
-            pointerSize: PointerSize.Bit64,
-            assemblyImage: 0x0,
-            assemblyName: None,
-            imageAssemblyName: Some(0x8),
-            imageTypeCount: 0x18,
-            imageTypeStart: Il2CppTypeStart.handle(0x28),
-            className: 0x10,
-            classNamespace: 0x18,
-            classDeclaring: Some(0x50),
-            classParent: 0x58,
-            classFields: 0x80,
-            classStatics: 0xb8,
-            classInstanceSize: Some(0xf8),
-            classFieldCount: 0x124,
-            genericCachedClass: Some(0x18),
-            typeData: Some(0x0),
-            typeKind: Some(0xa),
-            fieldName: 0x0,
-            fieldType: Some(0x8),
-            fieldValue: 0x18,
-            fieldStride: 0x20,
-            classValueTypeBit: Some(0x15f),
-        }
-    }
-
-    /// Measured UNITY_2023_1_0F1_X86; player file version 2023.1.0.2298.
-    ///
-    /// Returns the measured layout with separately audited generic storage facts.
-    ///
-    /// # Example
-    ///
-    /// Select this measured layout
-    ///
-    /// ```splitscript
-    /// let measured = Il2CppProfile.unity2023_1_0f1X86()
-    /// ```
-    static fn unity2023_1_0f1X86() -> Il2CppProfile {
-        return Il2CppProfile {
-            pointerSize: PointerSize.Bit32,
-            assemblyImage: 0x0,
-            assemblyName: None,
-            imageAssemblyName: Some(0x4),
-            imageTypeCount: 0xc,
-            imageTypeStart: Il2CppTypeStart.handle(0x18),
-            className: 0x8,
-            classNamespace: 0xc,
-            classDeclaring: Some(0x28),
-            classParent: 0x2c,
-            classFields: 0x40,
-            classStatics: 0x5c,
-            classInstanceSize: Some(0x80),
-            classFieldCount: 0xac,
-            genericCachedClass: Some(0xc),
-            typeData: Some(0x0),
-            typeKind: Some(0x6),
-            fieldName: 0x0,
-            fieldType: Some(0x4),
-            fieldValue: 0xc,
-            fieldStride: 0x14,
-            classValueTypeBit: Some(0xbf),
-        }
-    }
-
-    /// Measured UNITY_2023_1_22F1_X86_64; player file version 2023.1.22.16744.
-    ///
-    /// Returns the measured layout with separately audited generic storage facts.
-    ///
-    /// # Example
-    ///
-    /// Select this measured layout
-    ///
-    /// ```splitscript
-    /// let measured = Il2CppProfile.unity2023_1_22f1X64()
-    /// ```
-    static fn unity2023_1_22f1X64() -> Il2CppProfile {
-        return Il2CppProfile {
-            pointerSize: PointerSize.Bit64,
-            assemblyImage: 0x0,
-            assemblyName: None,
-            imageAssemblyName: Some(0x8),
-            imageTypeCount: 0x18,
-            imageTypeStart: Il2CppTypeStart.handle(0x28),
-            className: 0x10,
-            classNamespace: 0x18,
-            classDeclaring: Some(0x50),
-            classParent: 0x58,
-            classFields: 0x80,
-            classStatics: 0xb8,
-            classInstanceSize: Some(0xf8),
-            classFieldCount: 0x124,
-            genericCachedClass: Some(0x18),
-            typeData: Some(0x0),
-            typeKind: Some(0xa),
-            fieldName: 0x0,
-            fieldType: Some(0x8),
-            fieldValue: 0x18,
-            fieldStride: 0x20,
-            classValueTypeBit: Some(0x15f),
-        }
-    }
-
-    /// Measured UNITY_2023_1_22F1_X86; player file version 2023.1.22.16744.
-    ///
-    /// Returns the measured layout with separately audited generic storage facts.
-    ///
-    /// # Example
-    ///
-    /// Select this measured layout
-    ///
-    /// ```splitscript
-    /// let measured = Il2CppProfile.unity2023_1_22f1X86()
-    /// ```
-    static fn unity2023_1_22f1X86() -> Il2CppProfile {
-        return Il2CppProfile {
-            pointerSize: PointerSize.Bit32,
-            assemblyImage: 0x0,
-            assemblyName: None,
-            imageAssemblyName: Some(0x4),
-            imageTypeCount: 0xc,
-            imageTypeStart: Il2CppTypeStart.handle(0x18),
-            className: 0x8,
-            classNamespace: 0xc,
-            classDeclaring: Some(0x28),
-            classParent: 0x2c,
-            classFields: 0x40,
-            classStatics: 0x5c,
-            classInstanceSize: Some(0x80),
-            classFieldCount: 0xac,
-            genericCachedClass: Some(0xc),
-            typeData: Some(0x0),
-            typeKind: Some(0x6),
-            fieldName: 0x0,
-            fieldType: Some(0x4),
-            fieldValue: 0xc,
-            fieldStride: 0x14,
-            classValueTypeBit: Some(0xbf),
-        }
-    }
-
-    /// Measured UNITY_6000_2_12F1_X86_64; player file version 6000.2.12.40285.
-    ///
-    /// Returns the measured layout with separately audited generic storage facts.
-    ///
-    /// # Example
-    ///
-    /// Select this measured layout
-    ///
-    /// ```splitscript
-    /// let measured = Il2CppProfile.unity6000_2_12f1X64()
-    /// ```
-    static fn unity6000_2_12f1X64() -> Il2CppProfile {
-        return Il2CppProfile {
-            pointerSize: PointerSize.Bit64,
-            assemblyImage: 0x0,
-            assemblyName: None,
-            imageAssemblyName: Some(0x8),
-            imageTypeCount: 0x18,
-            imageTypeStart: Il2CppTypeStart.handle(0x28),
-            className: 0x10,
-            classNamespace: 0x18,
-            classDeclaring: Some(0x50),
-            classParent: 0x58,
-            classFields: 0x80,
-            classStatics: 0xb8,
-            classInstanceSize: Some(0xf8),
-            classFieldCount: 0x124,
-            genericCachedClass: Some(0x18),
-            typeData: Some(0x0),
-            typeKind: Some(0xa),
-            fieldName: 0x0,
-            fieldType: Some(0x8),
-            fieldValue: 0x18,
-            fieldStride: 0x20,
-            classValueTypeBit: Some(0x15f),
-        }
-    }
-
-    /// Measured UNITY_6000_2_12F1_X86; player file version 6000.2.12.40285.
-    ///
-    /// Returns the measured layout with separately audited generic storage facts.
-    ///
-    /// # Example
-    ///
-    /// Select this measured layout
-    ///
-    /// ```splitscript
-    /// let measured = Il2CppProfile.unity6000_2_12f1X86()
-    /// ```
-    static fn unity6000_2_12f1X86() -> Il2CppProfile {
-        return Il2CppProfile {
-            pointerSize: PointerSize.Bit32,
-            assemblyImage: 0x0,
-            assemblyName: None,
-            imageAssemblyName: Some(0x4),
-            imageTypeCount: 0xc,
-            imageTypeStart: Il2CppTypeStart.handle(0x18),
-            className: 0x8,
-            classNamespace: 0xc,
-            classDeclaring: Some(0x28),
-            classParent: 0x2c,
-            classFields: 0x40,
-            classStatics: 0x5c,
-            classInstanceSize: Some(0x80),
-            classFieldCount: 0xac,
-            genericCachedClass: Some(0xc),
-            typeData: Some(0x0),
-            typeKind: Some(0x6),
-            fieldName: 0x0,
-            fieldType: Some(0x4),
-            fieldValue: 0xc,
-            fieldStride: 0x14,
-            classValueTypeBit: Some(0xbf),
-        }
-    }
-
-    /// Measured UNITY_6000_3_21F1_X86_64; player file version 6000.3.21.9777.
-    ///
-    /// Returns the measured layout with separately audited generic storage facts.
-    ///
-    /// # Example
-    ///
-    /// Select this measured layout
-    ///
-    /// ```splitscript
-    /// let measured = Il2CppProfile.unity6000_3_21f1X64()
-    /// ```
-    static fn unity6000_3_21f1X64() -> Il2CppProfile {
-        return Il2CppProfile {
-            pointerSize: PointerSize.Bit64,
-            assemblyImage: 0x0,
-            assemblyName: None,
-            imageAssemblyName: Some(0x8),
-            imageTypeCount: 0x18,
-            imageTypeStart: Il2CppTypeStart.handle(0x28),
-            className: 0x10,
-            classNamespace: 0x18,
-            classDeclaring: Some(0x50),
-            classParent: 0x58,
-            classFields: 0x80,
-            classStatics: 0xb8,
-            classInstanceSize: Some(0xf8),
-            classFieldCount: 0x124,
-            genericCachedClass: Some(0x18),
-            typeData: Some(0x0),
-            typeKind: Some(0xa),
-            fieldName: 0x0,
-            fieldType: Some(0x8),
-            fieldValue: 0x18,
-            fieldStride: 0x20,
-            classValueTypeBit: Some(0x15f),
-        }
-    }
-
-    /// Measured UNITY_6000_3_21F1_X86; player file version 6000.3.21.9777.
-    ///
-    /// Returns the measured layout with separately audited generic storage facts.
-    ///
-    /// # Example
-    ///
-    /// Select this measured layout
-    ///
-    /// ```splitscript
-    /// let measured = Il2CppProfile.unity6000_3_21f1X86()
-    /// ```
-    static fn unity6000_3_21f1X86() -> Il2CppProfile {
-        return Il2CppProfile {
-            pointerSize: PointerSize.Bit32,
-            assemblyImage: 0x0,
-            assemblyName: None,
-            imageAssemblyName: Some(0x4),
-            imageTypeCount: 0xc,
-            imageTypeStart: Il2CppTypeStart.handle(0x18),
-            className: 0x8,
-            classNamespace: 0xc,
-            classDeclaring: Some(0x28),
-            classParent: 0x2c,
-            classFields: 0x40,
-            classStatics: 0x5c,
-            classInstanceSize: Some(0x80),
-            classFieldCount: 0xac,
-            genericCachedClass: Some(0xc),
-            typeData: Some(0x0),
-            typeKind: Some(0x6),
-            fieldName: 0x0,
-            fieldType: Some(0x4),
-            fieldValue: 0xc,
-            fieldStride: 0x14,
-            classValueTypeBit: Some(0xbf),
-        }
-    }
-
-    /// Measured UNITY_6000_5_10F1_X86_64; player file version 6000.5.10.54518.
-    ///
-    /// Returns the measured layout with separately audited generic storage facts.
-    ///
-    /// # Example
-    ///
-    /// Select this measured layout
-    ///
-    /// ```splitscript
-    /// let measured = Il2CppProfile.unity6000_5_10f1X64()
-    /// ```
-    static fn unity6000_5_10f1X64() -> Il2CppProfile {
+    static fn unity6000_5_0f1X64() -> Il2CppProfile {
         return Il2CppProfile {
             pointerSize: PointerSize.Bit64,
             assemblyImage: 0x0,
@@ -11299,22 +10950,21 @@ struct Il2CppProfile {
             fieldType: Some(0x8),
             fieldValue: 0x18,
             fieldStride: 0x20,
-            classValueTypeBit: Some(0x15f),
         }
     }
 
-    /// Measured UNITY_6000_5_10F1_X86; player file version 6000.5.10.54518.
+    /// Measured UNITY_6000_5_0F1_X86; player file version 6000.5.0.46204.
     ///
-    /// Returns the measured layout with separately audited generic storage facts.
+    /// Returns the measured layout with audited class storage relationships.
     ///
     /// # Example
     ///
     /// Select this measured layout
     ///
     /// ```splitscript
-    /// let measured = Il2CppProfile.unity6000_5_10f1X86()
+    /// let measured = Il2CppProfile.unity6000_5_0f1X86()
     /// ```
-    static fn unity6000_5_10f1X86() -> Il2CppProfile {
+    static fn unity6000_5_0f1X86() -> Il2CppProfile {
         return Il2CppProfile {
             pointerSize: PointerSize.Bit32,
             assemblyImage: 0x0,
@@ -11337,22 +10987,21 @@ struct Il2CppProfile {
             fieldType: Some(0x4),
             fieldValue: 0xc,
             fieldStride: 0x14,
-            classValueTypeBit: Some(0xbf),
         }
     }
 
-    /// Measured UNITY_6000_7_0A3_X86_64; player file version 6000.7.0.5476.
+    /// Measured UNITY_6000_6_0F1_X86_64; player file version 6000.6.0.63725.
     ///
-    /// Returns the measured layout with separately audited generic storage facts.
+    /// Returns the measured layout with audited class storage relationships.
     ///
     /// # Example
     ///
     /// Select this measured layout
     ///
     /// ```splitscript
-    /// let measured = Il2CppProfile.unity6000_7_0a3X64()
+    /// let measured = Il2CppProfile.unity6000_6_0f1X64()
     /// ```
-    static fn unity6000_7_0a3X64() -> Il2CppProfile {
+    static fn unity6000_6_0f1X64() -> Il2CppProfile {
         return Il2CppProfile {
             pointerSize: PointerSize.Bit64,
             assemblyImage: 0x0,
@@ -11375,22 +11024,21 @@ struct Il2CppProfile {
             fieldType: Some(0x8),
             fieldValue: 0x18,
             fieldStride: 0x20,
-            classValueTypeBit: Some(0x15f),
         }
     }
 
-    /// Measured UNITY_6000_7_0A3_X86; player file version 6000.7.0.5476.
+    /// Measured UNITY_6000_6_0F1_X86; player file version 6000.6.0.63725.
     ///
-    /// Returns the measured layout with separately audited generic storage facts.
+    /// Returns the measured layout with audited class storage relationships.
     ///
     /// # Example
     ///
     /// Select this measured layout
     ///
     /// ```splitscript
-    /// let measured = Il2CppProfile.unity6000_7_0a3X86()
+    /// let measured = Il2CppProfile.unity6000_6_0f1X86()
     /// ```
-    static fn unity6000_7_0a3X86() -> Il2CppProfile {
+    static fn unity6000_6_0f1X86() -> Il2CppProfile {
         return Il2CppProfile {
             pointerSize: PointerSize.Bit32,
             assemblyImage: 0x0,
@@ -11413,7 +11061,6 @@ struct Il2CppProfile {
             fieldType: Some(0x4),
             fieldValue: 0xc,
             fieldStride: 0x14,
-            classValueTypeBit: Some(0xbf),
         }
     }
     // END GENERATED IL2CPP PROFILES
@@ -15687,7 +15334,7 @@ struct CatalogSuspensionProbe {
 /// Select a runtime for managed schemas
 ///
 /// ```splitscript
-/// let runtime = await Unity.il2cpp(Il2CppProfile.unity2022_3_0f1X64())
+/// let runtime = await Unity.il2cpp(Il2CppProfile.unity2022_2_0f1X64())
 /// ```
 @representation(gcStruct, nullable)
 @valueUsage(localVariable)

@@ -3959,7 +3959,7 @@ fn observe() {
             CompilerDatabase::new("state Unity.il2cpp(Il2CppProfile.) [\"game.exe\"] {}");
         let candidates = labels(&mut selector_argument, "Il2CppProfile.");
         assert!(
-            candidates.contains(&"unity2022_3_0f1X64".to_owned()),
+            candidates.contains(&"unity2022_2_0f1X64".to_owned()),
             "{candidates:#?}"
         );
     }

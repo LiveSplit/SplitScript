@@ -1,101 +1,147 @@
 {
-  "provenance": "Value-type bits measured from hash-verified GameAssembly PDBs; 2021.3.11f1 remains source-derived. ASR offsets are cross-checked, not changed.",
-  "sources": {
-    "2018.4.36f1": {
-      "class": "https://raw.githubusercontent.com/MlgmXyysd/libil2cpp/master/libil2cpp/Unity_2018.4/2018.4.36f1/il2cpp-class-internals.h",
-      "type": "https://raw.githubusercontent.com/MlgmXyysd/libil2cpp/master/libil2cpp/Unity_2018.4/2018.4.36f1/il2cpp-runtime-metadata.h",
-      "normalized_lf_sha256": {
-        "il2cpp-class-internals.h": "cf2f9f01daa74b576acb1c1fa306a0905604f8d61751ed32f75768d0cfcc7046",
-        "il2cpp-runtime-metadata.h": "d0ebf6312ffcacaee8e8e151e51984eb05773b2c896b777222076c15e763454d"
+  "provenance": "Value-type bits measured from hash-verified fixture archives and GameAssembly PDBs. The 2018.3.0f1 profiles use the f2 PDB with identical audited headers. ASR offsets are cross-checked, not changed.",
+  "asr_revision": "ce7a966028f4e5c5485e14608836466474059429",
+  "profiles": {
+    "UNITY_2018_1_0F1_X86_64": 2312,
+    "UNITY_2018_1_0F1_X86": 1480,
+    "UNITY_2018_2_0F2_X86_64": 2376,
+    "UNITY_2018_2_0F2_X86": 1544,
+    "UNITY_2018_3_0F1_X86_64": 2345,
+    "UNITY_2018_3_0F1_X86": 1513,
+    "UNITY_2019_1_0F2_X86_64": 2417,
+    "UNITY_2019_1_0F2_X86": 1489,
+    "UNITY_2020_2_0F1_X86_64": 2449,
+    "UNITY_2020_2_0F1_X86": 1489,
+    "UNITY_2022_2_0F1_X86_64": 351,
+    "UNITY_2022_2_0F1_X86": 191,
+    "UNITY_6000_5_0F1_X86_64": 351,
+    "UNITY_6000_5_0F1_X86": 191,
+    "UNITY_6000_6_0F1_X86_64": 351,
+    "UNITY_6000_6_0F1_X86": 191
+  },
+  "fixture_manifest": {
+    "url": "https://raw.githubusercontent.com/LiveSplit/auto-splitting-test-fixtures/12e6d7a2693e3f8dd0b898ab7476d8ed4e0acb00/manifest.json",
+    "sha256": "c965b6397707e23739debb8b966ee29da0ce67f5b82f356d825f45befc71c2da"
+  },
+  "equivalent_headers": {
+    "2018.3.0f1": {
+      "il2cpp-class-internals.h": {
+        "url": "https://raw.githubusercontent.com/MlgmXyysd/libil2cpp/master/libil2cpp/Unity_2018.3/2018.3.0f1/il2cpp-class-internals.h",
+        "normalized_lf_sha256": "80fdb3c7bf25ccc6afcdda525dcb9a8cc5daa5b2dbd6d421ac05a6cb8bafaf40"
+      },
+      "il2cpp-runtime-metadata.h": {
+        "url": "https://raw.githubusercontent.com/MlgmXyysd/libil2cpp/master/libil2cpp/Unity_2018.3/2018.3.0f1/il2cpp-runtime-metadata.h",
+        "normalized_lf_sha256": "d0ebf6312ffcacaee8e8e151e51984eb05773b2c896b777222076c15e763454d"
       }
     },
-    "2021.3.11f1": {
-      "class": "https://raw.githubusercontent.com/MlgmXyysd/libil2cpp/master/libil2cpp/Unity_2021.3/2021.3.11f1/il2cpp-class-internals.h",
-      "type": "https://raw.githubusercontent.com/MlgmXyysd/libil2cpp/master/libil2cpp/Unity_2021.3/2021.3.11f1/il2cpp-runtime-metadata.h",
-      "normalized_lf_sha256": {
-        "il2cpp-class-internals.h": "90ffc6bb302fceb633cfdaa43f16b1e5c0f50a725e3d5f0b54be08033ef212df",
-        "il2cpp-runtime-metadata.h": "6cfb8102559f68b48aed06d9ccf34a84e9ecd32c0baaa038524f321f8e6974e2"
-      }
-    },
-    "2022.3.0f1": {
-      "class": "https://raw.githubusercontent.com/MlgmXyysd/libil2cpp/master/libil2cpp/Unity_2022.3/2022.3.0f1/il2cpp-class-internals.h",
-      "type": "https://raw.githubusercontent.com/MlgmXyysd/libil2cpp/master/libil2cpp/Unity_2022.3/2022.3.0f1/il2cpp-runtime-metadata.h",
-      "normalized_lf_sha256": {
-        "il2cpp-class-internals.h": "44bc235111526372c49c99ca121ccbcd7f7f0e14cb3f0f342a51047ec1f0da14",
-        "il2cpp-runtime-metadata.h": "6cfb8102559f68b48aed06d9ccf34a84e9ecd32c0baaa038524f321f8e6974e2"
-      }
-    },
-    "2023.1.0f1": {
-      "class": "https://raw.githubusercontent.com/MlgmXyysd/libil2cpp/master/libil2cpp/Unity_2023.1/2023.1.0f1/il2cpp-class-internals.h",
-      "type": "https://raw.githubusercontent.com/MlgmXyysd/libil2cpp/master/libil2cpp/Unity_2023.1/2023.1.0f1/il2cpp-runtime-metadata.h",
-      "normalized_lf_sha256": {
-        "il2cpp-class-internals.h": "ba5fbdf794a3e4958af542310dbbc9f6ea8b221afca655b2ad69324534f80a04",
-        "il2cpp-runtime-metadata.h": "6cfb8102559f68b48aed06d9ccf34a84e9ecd32c0baaa038524f321f8e6974e2"
+    "2018.3.0f2": {
+      "il2cpp-class-internals.h": {
+        "url": "https://raw.githubusercontent.com/MlgmXyysd/libil2cpp/master/libil2cpp/Unity_2018.3/2018.3.0f2/il2cpp-class-internals.h",
+        "normalized_lf_sha256": "80fdb3c7bf25ccc6afcdda525dcb9a8cc5daa5b2dbd6d421ac05a6cb8bafaf40"
+      },
+      "il2cpp-runtime-metadata.h": {
+        "url": "https://raw.githubusercontent.com/MlgmXyysd/libil2cpp/master/libil2cpp/Unity_2018.3/2018.3.0f2/il2cpp-runtime-metadata.h",
+        "normalized_lf_sha256": "d0ebf6312ffcacaee8e8e151e51984eb05773b2c896b777222076c15e763454d"
       }
     }
   },
-  "profiles": {
-    "UNITY_2018_4_36F1_X86_64": 2353,
-    "UNITY_2018_4_36F1_X86": 1521,
-    "UNITY_2021_3_11F1_X86_64": 351,
-    "UNITY_2021_3_11F1_X86": 191,
-    "UNITY_2022_3_0F1_X86_64": 351,
-    "UNITY_2022_3_0F1_X86": 191,
-    "UNITY_2023_1_0F1_X86_64": 351,
-    "UNITY_2023_1_0F1_X86": 191,
-    "UNITY_2019_4_41F2_X86_64": 2417,
-    "UNITY_2019_4_41F2_X86": 1489,
-    "UNITY_2020_1_18F1_X86_64": 2417,
-    "UNITY_2020_1_18F1_X86": 1489,
-    "UNITY_2023_1_22F1_X86_64": 351,
-    "UNITY_2023_1_22F1_X86": 191,
-    "UNITY_6000_2_12F1_X86_64": 351,
-    "UNITY_6000_2_12F1_X86": 191,
-    "UNITY_6000_3_21F1_X86_64": 351,
-    "UNITY_6000_3_21F1_X86": 191,
-    "UNITY_6000_5_10F1_X86_64": 351,
-    "UNITY_6000_5_10F1_X86": 191,
-    "UNITY_6000_7_0A3_X86_64": 351,
-    "UNITY_6000_7_0A3_X86": 191
-  },
-  "fixture_manifest": {
-    "url": "https://raw.githubusercontent.com/ero-qt/auto-splitting-test-fixtures/e2d5e075b253d4a9c9c2c1b535ca2d3d671ceea7/manifest.json",
-    "sha256": "aa93142689fc59a7575cf8ccd91345ef0b0cd1e2fcdd33f73497a3ac78f478bd"
-  },
   "measurements": {
-    "UNITY_2018_4_36F1_X86_64": {
-      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-2018.4.36f1/unity-2018.4.36f1-win-x64-il2cpp.zip",
-      "archive_sha256": "9f1601d11a0d4cd4ce0e1368f2c25c81b538d41be417d9c8b7ef329d7d51bf38",
+    "UNITY_2018_1_0F1_X86_64": {
+      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-2018.1.0f1/unity-2018.1.0f1-win-x64-il2cpp-release.zip",
+      "archive_sha256": "2ee29c6664f5a5e4d4a848141feae67f4d0f2889c5fafec5ee46d6b8459cc44f",
+      "fixture_version": "2018.1.0f1",
       "pdb_path": "fixture_BackUpThisFolder_ButDontShipItWithYourGame/GameAssembly.pdb",
-      "pdb_sha256": "178753d966006ca071a49f0440a61e6c893df254cdc2417679b3c3c958376c9a",
+      "pdb_sha256": "0c25b94784cb58b328cdeeef4968403c41a9bed0a4a7b1b2c731dad0f85dfd52",
+      "value_type_flag": {
+        "owner": "Il2CppClass",
+        "bit": 0,
+        "bits": 1,
+        "offset": 289
+      },
+      "class_instance_size": 232,
+      "generic_cached_class": 24
+    },
+    "UNITY_2018_1_0F1_X86": {
+      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-2018.1.0f1/unity-2018.1.0f1-win-x86-il2cpp-release.zip",
+      "archive_sha256": "eba8ee38e2af80a73ffa1f405509a268bab0ee3a27bfa286b0db85e254b41782",
+      "fixture_version": "2018.1.0f1",
+      "pdb_path": "fixture_BackUpThisFolder_ButDontShipItWithYourGame/GameAssembly.pdb",
+      "pdb_sha256": "daff75bfd5b3fcfad8e0fbc9a7c1223af826d7e5deb68f8aa243ce46ffcc0d47",
+      "value_type_flag": {
+        "owner": "Il2CppClass",
+        "bit": 0,
+        "bits": 1,
+        "offset": 185
+      },
+      "class_instance_size": 128,
+      "generic_cached_class": 12
+    },
+    "UNITY_2018_2_0F2_X86_64": {
+      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-2018.2.0f2/unity-2018.2.0f2-win-x64-il2cpp-release.zip",
+      "archive_sha256": "0f0bffd4ba5df4e1b62bd36934422aa318aef34fee2696394fc57347c3698841",
+      "fixture_version": "2018.2.0f2",
+      "pdb_path": "fixture_BackUpThisFolder_ButDontShipItWithYourGame/GameAssembly.pdb",
+      "pdb_sha256": "4cafe716ffccd268df8a157dc555b6d6b5d443578e8ef70c202d867e49926a71",
+      "value_type_flag": {
+        "owner": "Il2CppClass",
+        "bit": 0,
+        "bits": 1,
+        "offset": 297
+      },
+      "class_instance_size": 240,
+      "generic_cached_class": 24
+    },
+    "UNITY_2018_2_0F2_X86": {
+      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-2018.2.0f2/unity-2018.2.0f2-win-x86-il2cpp-release.zip",
+      "archive_sha256": "789afbbd46fe414480114aa0d11041576911cf693b2efdc7c61bded3421ad104",
+      "fixture_version": "2018.2.0f2",
+      "pdb_path": "fixture_BackUpThisFolder_ButDontShipItWithYourGame/GameAssembly.pdb",
+      "pdb_sha256": "ddbb89707a1d8b43c1b744277c214a01d635c73cdf690b9a02a8d9199c94bf50",
+      "value_type_flag": {
+        "owner": "Il2CppClass",
+        "bit": 0,
+        "bits": 1,
+        "offset": 193
+      },
+      "class_instance_size": 136,
+      "generic_cached_class": 12
+    },
+    "UNITY_2018_3_0F1_X86_64": {
+      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-2018.3.0f2/unity-2018.3.0f2-win-x64-il2cpp-release.zip",
+      "archive_sha256": "1f3e7c2885d541eb07f63fbed7e3dab5193424b48b6a331b1af708042c322a4d",
+      "fixture_version": "2018.3.0f2",
+      "pdb_path": "fixture_BackUpThisFolder_ButDontShipItWithYourGame/GameAssembly.pdb",
+      "pdb_sha256": "2c53e18790666ad40cc09fc466017f36e84f044c3935d79e31319964b90a1f4c",
       "value_type_flag": {
         "owner": "Il2CppClass",
         "bit": 1,
         "bits": 1,
-        "offset": 294
+        "offset": 293
       },
       "class_instance_size": 236,
       "generic_cached_class": 24
     },
-    "UNITY_2018_4_36F1_X86": {
-      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-2018.4.36f1/unity-2018.4.36f1-win-x86-il2cpp.zip",
-      "archive_sha256": "b26f4e48d659e2417356fde760edaf47547dbf1231a3e8db8ee42f832cc2160a",
+    "UNITY_2018_3_0F1_X86": {
+      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-2018.3.0f2/unity-2018.3.0f2-win-x86-il2cpp-release.zip",
+      "archive_sha256": "b8188890d1379ae5c12f3de89c91209fae14ecb0db86c837e6abf1543320184e",
+      "fixture_version": "2018.3.0f2",
       "pdb_path": "fixture_BackUpThisFolder_ButDontShipItWithYourGame/GameAssembly.pdb",
-      "pdb_sha256": "d57b9ce0e5635da89691f95990967f9c9b47e7003625ff1ef2275572e6bc2406",
+      "pdb_sha256": "6c985a0dfa019576994a5bb6fdd693972355141249da1f5bfe7587d3e907c437",
       "value_type_flag": {
         "owner": "Il2CppClass",
         "bit": 1,
         "bits": 1,
-        "offset": 190
+        "offset": 189
       },
       "class_instance_size": 132,
       "generic_cached_class": 12
     },
-    "UNITY_2019_4_41F2_X86_64": {
-      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-2019.4.41f2/unity-2019.4.41f2-win-x64-il2cpp.zip",
-      "archive_sha256": "bb129946e7e4118ce306ad132931c0989170a48be3ca37d2ab48adeb825b27e6",
+    "UNITY_2019_1_0F2_X86_64": {
+      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-2019.1.0f2/unity-2019.1.0f2-win-x64-il2cpp-release.zip",
+      "archive_sha256": "f7e2e98c21c9dab57eda809eea44750b9c271099beca3377bbbe122966a3da2a",
+      "fixture_version": "2019.1.0f2",
       "pdb_path": "fixture_BackUpThisFolder_ButDontShipItWithYourGame/GameAssembly.pdb",
-      "pdb_sha256": "2317310e1fa76519b414ca0dc70100459c678709fa28a7c9dde492cfb80438a9",
+      "pdb_sha256": "748358682b3928f75b9a5525c5d717d08bf4fda4524b99f0bf52119cdf983776",
       "value_type_flag": {
         "owner": "Il2CppClass",
         "bit": 1,
@@ -105,11 +151,12 @@
       "class_instance_size": 244,
       "generic_cached_class": 24
     },
-    "UNITY_2019_4_41F2_X86": {
-      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-2019.4.41f2/unity-2019.4.41f2-win-x86-il2cpp.zip",
-      "archive_sha256": "e5b96db0839c625ef4e88c96f61b251cd873684dd6bfa04c37b9717a477461ab",
+    "UNITY_2019_1_0F2_X86": {
+      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-2019.1.0f2/unity-2019.1.0f2-win-x86-il2cpp-release.zip",
+      "archive_sha256": "35b6b4d66be80ced53c5aa19f7011f4e433d9a3551f0291caf2e0cb9bc82335b",
+      "fixture_version": "2019.1.0f2",
       "pdb_path": "fixture_BackUpThisFolder_ButDontShipItWithYourGame/GameAssembly.pdb",
-      "pdb_sha256": "90841847946174de99ccb2c67ab80d71dc6571d9d6374838073f97e1e81cc4c9",
+      "pdb_sha256": "cf38279e43687dba94200fb543d86c1a0c1e8ac03e2d915f1526889f9c6336aa",
       "value_type_flag": {
         "owner": "Il2CppClass",
         "bit": 1,
@@ -119,25 +166,27 @@
       "class_instance_size": 128,
       "generic_cached_class": 12
     },
-    "UNITY_2020_1_18F1_X86_64": {
-      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-2020.1.18f1/unity-2020.1.18f1-win-x64-il2cpp.zip",
-      "archive_sha256": "94fed889884b845aa3a96a0f9d2a48a2346bd205a1e397872e94d165acb281be",
+    "UNITY_2020_2_0F1_X86_64": {
+      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-2020.2.0f1/unity-2020.2.0f1-win-x64-il2cpp-release.zip",
+      "archive_sha256": "73ae473de59b2a7ac662d9d89e74fdc7cae0f060ede4b8ffc194530534e80e52",
+      "fixture_version": "2020.2.0f1",
       "pdb_path": "fixture_BackUpThisFolder_ButDontShipItWithYourGame/GameAssembly.pdb",
-      "pdb_sha256": "a86c39fe93e0ffa075bbcc2a4a2489bc6ac64ad2e42382fc231c101cdb977a9d",
+      "pdb_sha256": "84375aa3c236ec2760be81a9a6ae0d7b9e2bfd13bd8a80becb9f1bbe03595e0e",
       "value_type_flag": {
         "owner": "Il2CppClass",
         "bit": 1,
         "bits": 1,
-        "offset": 302
+        "offset": 306
       },
-      "class_instance_size": 244,
+      "class_instance_size": 248,
       "generic_cached_class": 24
     },
-    "UNITY_2020_1_18F1_X86": {
-      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-2020.1.18f1/unity-2020.1.18f1-win-x86-il2cpp.zip",
-      "archive_sha256": "ea5adf5620f06f342dc8d406f2fdb4c65d35e0d8a9b62f3c9d8def6142996b06",
+    "UNITY_2020_2_0F1_X86": {
+      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-2020.2.0f1/unity-2020.2.0f1-win-x86-il2cpp-release.zip",
+      "archive_sha256": "728ed674fd53ee56e321e80ad669cda258abd65dddd7e09af9a290cc82428fb1",
+      "fixture_version": "2020.2.0f1",
       "pdb_path": "fixture_BackUpThisFolder_ButDontShipItWithYourGame/GameAssembly.pdb",
-      "pdb_sha256": "62679210eed4d25ec0bd50b31907ba89e52b2bebc5b433c9fac362917eb522d2",
+      "pdb_sha256": "c1edd346e3279346b12e7430b44d74d668f4ea6f2b2ac307e19a4d0bdb62c963",
       "value_type_flag": {
         "owner": "Il2CppClass",
         "bit": 1,
@@ -147,11 +196,12 @@
       "class_instance_size": 128,
       "generic_cached_class": 12
     },
-    "UNITY_2022_3_0F1_X86_64": {
-      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-2022.3.0f1/unity-2022.3.0f1-win-x64-il2cpp.zip",
-      "archive_sha256": "f5ca71eb03956cbae0d7fa66fcfce68026b5188e4d9306dd149a1167a75dc936",
+    "UNITY_2022_2_0F1_X86_64": {
+      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-2022.2.0f1/unity-2022.2.0f1-win-x64-il2cpp-release.zip",
+      "archive_sha256": "c20fa6d81619f9e79b8b7cb711b65f5eb4c36ba4e49529ff2fd4abe21ef32424",
+      "fixture_version": "2022.2.0f1",
       "pdb_path": "fixture_BackUpThisFolder_ButDontShipItWithYourGame/GameAssembly.pdb",
-      "pdb_sha256": "29311a47d4a7724da11c79eee79a2d279065f423a600f2f7382d9ddc32394e83",
+      "pdb_sha256": "47fff1b4b9fce4f7711acf7495f5d7b0f548f614e9dc88ce4d08a3c39bf5ce9f",
       "value_type_flag": {
         "owner": "Il2CppType",
         "class_offset": 32,
@@ -162,11 +212,12 @@
       "class_instance_size": 248,
       "generic_cached_class": 24
     },
-    "UNITY_2022_3_0F1_X86": {
-      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-2022.3.0f1/unity-2022.3.0f1-win-x86-il2cpp.zip",
-      "archive_sha256": "2053b95f66b5fa9f1fba51f2ca874f53023b66985f4a386b126ee522b28921d7",
+    "UNITY_2022_2_0F1_X86": {
+      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-2022.2.0f1/unity-2022.2.0f1-win-x86-il2cpp-release.zip",
+      "archive_sha256": "abf8e46c3c0528659cc22f8c35ef9308054da1cf66ab05e952e4e1e3b60ef848",
+      "fixture_version": "2022.2.0f1",
       "pdb_path": "fixture_BackUpThisFolder_ButDontShipItWithYourGame/GameAssembly.pdb",
-      "pdb_sha256": "e53dc30ce6da4c01398b59a2f8d2c57863f3b4f8dec8401b0f855cf15cdbe8a2",
+      "pdb_sha256": "6f429a15390575982fb1fbd9c33267babab26cadb656e6c6bc110a6125a625b5",
       "value_type_flag": {
         "owner": "Il2CppType",
         "class_offset": 16,
@@ -177,11 +228,12 @@
       "class_instance_size": 128,
       "generic_cached_class": 12
     },
-    "UNITY_2023_1_0F1_X86_64": {
-      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-2023.1.0f1/unity-2023.1.0f1-win-x64-il2cpp.zip",
-      "archive_sha256": "350b8aee64bfedd67c91fc46d85bb22cfc6ddd4b2868fadff9a2021a9b069a9a",
+    "UNITY_6000_5_0F1_X86_64": {
+      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-6000.5.0f1/unity-6000.5.0f1-win-x64-il2cpp-release.zip",
+      "archive_sha256": "7fd8fd0b4ef08b1e9dbac2a2b1cf71ce2a8e6fd0d07f975cbbed4b7506baac9b",
+      "fixture_version": "6000.5.0f1",
       "pdb_path": "fixture_BackUpThisFolder_ButDontShipItWithYourGame/GameAssembly.pdb",
-      "pdb_sha256": "841f399956b9c6ffb4e60f28e7fa9fb3287fd146738c7bd63fa293a25b26ef46",
+      "pdb_sha256": "a38814a007f05fc7d7c082df8a44eab6405879a8b40e97deee0a7c29fbd63107",
       "value_type_flag": {
         "owner": "Il2CppType",
         "class_offset": 32,
@@ -192,11 +244,12 @@
       "class_instance_size": 248,
       "generic_cached_class": 24
     },
-    "UNITY_2023_1_0F1_X86": {
-      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-2023.1.0f1/unity-2023.1.0f1-win-x86-il2cpp.zip",
-      "archive_sha256": "7b4e0018e2d71c62f30d6ddf7e0bf843fdccf7147e10fcfc10b73e639538682d",
+    "UNITY_6000_5_0F1_X86": {
+      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-6000.5.0f1/unity-6000.5.0f1-win-x86-il2cpp-release.zip",
+      "archive_sha256": "48555de19fce80b476aa4a42c4de5509d2e685086f2c8448324bbc2b3937430a",
+      "fixture_version": "6000.5.0f1",
       "pdb_path": "fixture_BackUpThisFolder_ButDontShipItWithYourGame/GameAssembly.pdb",
-      "pdb_sha256": "6b401e36671eda0c3137b6d453520c6a673c55ad7876978827f08cf1cb078751",
+      "pdb_sha256": "86dd60f88618d085c813ffcc919f243658fb46f06b36f124669d3c5454b23b3c",
       "value_type_flag": {
         "owner": "Il2CppType",
         "class_offset": 16,
@@ -207,131 +260,12 @@
       "class_instance_size": 128,
       "generic_cached_class": 12
     },
-    "UNITY_2023_1_22F1_X86_64": {
-      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-2023.1.22f1/unity-2023.1.22f1-win-x64-il2cpp.zip",
-      "archive_sha256": "d3f57f0cc000119e23e0a7b9de2145f7d154690c109353663cc69b2f4cbf9343",
+    "UNITY_6000_6_0F1_X86_64": {
+      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-6000.6.0f1/unity-6000.6.0f1-win-x64-il2cpp-release.zip",
+      "archive_sha256": "84b1f30fcfcb5fced2b3057679ca34e795b4eedf56d6c31a43722cfdc0dd8cbc",
+      "fixture_version": "6000.6.0f1",
       "pdb_path": "fixture_BackUpThisFolder_ButDontShipItWithYourGame/GameAssembly.pdb",
-      "pdb_sha256": "da03535126b67be3e6c4a54e0329723d9956eb24a3e5239331d7f60b8fb9227b",
-      "value_type_flag": {
-        "owner": "Il2CppType",
-        "class_offset": 32,
-        "bit": 31,
-        "bits": 1,
-        "offset": 8
-      },
-      "class_instance_size": 248,
-      "generic_cached_class": 24
-    },
-    "UNITY_2023_1_22F1_X86": {
-      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-2023.1.22f1/unity-2023.1.22f1-win-x86-il2cpp.zip",
-      "archive_sha256": "8521c5ce715793646a078fb781375c2a1b7293e85ed24f0efda2030d331ce1e9",
-      "pdb_path": "fixture_BackUpThisFolder_ButDontShipItWithYourGame/GameAssembly.pdb",
-      "pdb_sha256": "b997d6b3e79f268979fc78bc5a2a208b2d094bfa3fefb88f495fd1258ce9c354",
-      "value_type_flag": {
-        "owner": "Il2CppType",
-        "class_offset": 16,
-        "bit": 31,
-        "bits": 1,
-        "offset": 4
-      },
-      "class_instance_size": 128,
-      "generic_cached_class": 12
-    },
-    "UNITY_6000_2_12F1_X86_64": {
-      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-6000.2.12f1/unity-6000.2.12f1-win-x64-il2cpp.zip",
-      "archive_sha256": "76b9f6a0deb569c6c0a6c72f4b664e387afd2d4b2a6325a128e7b963f7de1881",
-      "pdb_path": "fixture_BackUpThisFolder_ButDontShipItWithYourGame/GameAssembly.pdb",
-      "pdb_sha256": "6939856daf12c4ddf52fbacd902a7b23610383446f6b88421994ba36f5d56bde",
-      "value_type_flag": {
-        "owner": "Il2CppType",
-        "class_offset": 32,
-        "bit": 31,
-        "bits": 1,
-        "offset": 8
-      },
-      "class_instance_size": 248,
-      "generic_cached_class": 24
-    },
-    "UNITY_6000_2_12F1_X86": {
-      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-6000.2.12f1/unity-6000.2.12f1-win-x86-il2cpp.zip",
-      "archive_sha256": "c2483bb8e1071d98336cd3923d51bb09e2c35ead5b8ee1631d1830098e1e1c4e",
-      "pdb_path": "fixture_BackUpThisFolder_ButDontShipItWithYourGame/GameAssembly.pdb",
-      "pdb_sha256": "3e6447d759849506135991d58c425b9cffa7d0b84dfdf9835a0bd87cf01e44ae",
-      "value_type_flag": {
-        "owner": "Il2CppType",
-        "class_offset": 16,
-        "bit": 31,
-        "bits": 1,
-        "offset": 4
-      },
-      "class_instance_size": 128,
-      "generic_cached_class": 12
-    },
-    "UNITY_6000_3_21F1_X86_64": {
-      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-6000.3.21f1/unity-6000.3.21f1-win-x64-il2cpp.zip",
-      "archive_sha256": "a11c0c479817be736c876b4b59153752e59006aa6a2f87a3f44c8a93993c28b6",
-      "pdb_path": "fixture_BackUpThisFolder_ButDontShipItWithYourGame/GameAssembly.pdb",
-      "pdb_sha256": "eeb8515752f0a096c8ac10549f7a6c91455dea3981b90773361386069b36d5df",
-      "value_type_flag": {
-        "owner": "Il2CppType",
-        "class_offset": 32,
-        "bit": 31,
-        "bits": 1,
-        "offset": 8
-      },
-      "class_instance_size": 248,
-      "generic_cached_class": 24
-    },
-    "UNITY_6000_3_21F1_X86": {
-      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-6000.3.21f1/unity-6000.3.21f1-win-x86-il2cpp.zip",
-      "archive_sha256": "6c9866cc9c848e0a2739cb3d2a3a91e3a31fb70e55dcbbae0341e37616cf3f2b",
-      "pdb_path": "fixture_BackUpThisFolder_ButDontShipItWithYourGame/GameAssembly.pdb",
-      "pdb_sha256": "bbbda4acdf922bf3c92c6aa43d1ce6954a6e03c30247549a06eb504015233550",
-      "value_type_flag": {
-        "owner": "Il2CppType",
-        "class_offset": 16,
-        "bit": 31,
-        "bits": 1,
-        "offset": 4
-      },
-      "class_instance_size": 128,
-      "generic_cached_class": 12
-    },
-    "UNITY_6000_5_10F1_X86_64": {
-      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-6000.5.10f1/unity-6000.5.10f1-win-x64-il2cpp.zip",
-      "archive_sha256": "7431c8a935846cbaa85aee24e7468f002ce2a3ddffd5b04b8148a8d6e15d1309",
-      "pdb_path": "fixture_BackUpThisFolder_ButDontShipItWithYourGame/GameAssembly.pdb",
-      "pdb_sha256": "686c720136415a7536d7df2733da8c29ea7b051d54050cffc34a20b57136f756",
-      "value_type_flag": {
-        "owner": "Il2CppType",
-        "class_offset": 32,
-        "bit": 31,
-        "bits": 1,
-        "offset": 8
-      },
-      "class_instance_size": 248,
-      "generic_cached_class": 24
-    },
-    "UNITY_6000_5_10F1_X86": {
-      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-6000.5.10f1/unity-6000.5.10f1-win-x86-il2cpp.zip",
-      "archive_sha256": "46b99b767eee3d325807d8c95cb7ccf34ef104a82345b91c46286766efb690b3",
-      "pdb_path": "fixture_BackUpThisFolder_ButDontShipItWithYourGame/GameAssembly.pdb",
-      "pdb_sha256": "9a830e70c92c3845c1eb137ab6b442f99c6b95a3489a93b001c3fa52c9dad02d",
-      "value_type_flag": {
-        "owner": "Il2CppType",
-        "class_offset": 16,
-        "bit": 31,
-        "bits": 1,
-        "offset": 4
-      },
-      "class_instance_size": 128,
-      "generic_cached_class": 12
-    },
-    "UNITY_6000_7_0A3_X86_64": {
-      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-6000.7.0a3/unity-6000.7.0a3-win-x64-il2cpp.zip",
-      "archive_sha256": "618002b77d746045a3033fc3e80db242b4b0f4c70bc7ab88917ac0ba4cada277",
-      "pdb_path": "fixture_BackUpThisFolder_ButDontShipItWithYourGame/GameAssembly.pdb",
-      "pdb_sha256": "dc0a6dc7f4d1d3f607379d821fc076d2524df5e50daa5e88fd242be99cb9298a",
+      "pdb_sha256": "9c912c715560cfc748a5a014f902f86b0d352dab56e2802db03b4acc91da6856",
       "value_type_flag": {
         "owner": "Il2CppType",
         "class_offset": 32,
@@ -342,11 +276,12 @@
       "class_instance_size": 240,
       "generic_cached_class": 16
     },
-    "UNITY_6000_7_0A3_X86": {
-      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-6000.7.0a3/unity-6000.7.0a3-win-x86-il2cpp.zip",
-      "archive_sha256": "fb47632c0d422a1c8893e8c72b15ceb745a88cef34a00869d6e396744791ded8",
+    "UNITY_6000_6_0F1_X86": {
+      "asset": "https://github.com/LiveSplit/auto-splitting-test-fixtures/releases/download/unity-6000.6.0f1/unity-6000.6.0f1-win-x86-il2cpp-release.zip",
+      "archive_sha256": "ee801c8d75e878378e821cbf96545c8e67c0e978904066e7aa334bef0ffe8657",
+      "fixture_version": "6000.6.0f1",
       "pdb_path": "fixture_BackUpThisFolder_ButDontShipItWithYourGame/GameAssembly.pdb",
-      "pdb_sha256": "15b155e438673f8a50774ec0c4fb43dac4558a7abe43aae966240a717ffb37c2",
+      "pdb_sha256": "a5a20e509c9aa71c0f77b873ebcb43d5747526d7c79d02abe2569af17fe73be0",
       "value_type_flag": {
         "owner": "Il2CppType",
         "class_offset": 16,

@@ -3235,7 +3235,7 @@ settings {
         assert!(
             format_source(include_str!("../examples/lunistice.split"))
                 .unwrap()
-                .contains("state Unity.il2cpp(Il2CppProfile.unity2022_3_0f1X64()) [")
+                .contains("state Unity.il2cpp(Il2CppProfile.unity2022_2_0f1X64()) [")
         );
     }
 
@@ -3339,8 +3339,9 @@ state Unity ["game.exe"] {
 
     #[test]
     fn formats_configured_state_provider_selectors_as_ordinary_calls() {
-        let source = r#"state Unity.il2cpp ( Il2CppProfile.unity2021_3_11f1X64() )["game.exe","demo.exe"]{}"#;
-        let expected = r#"state Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64()) ["game.exe", "demo.exe"] {}
+        let source =
+            r#"state Unity.il2cpp ( Il2CppProfile.unity2020_2_0f1X64() )["game.exe","demo.exe"]{}"#;
+        let expected = r#"state Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64()) ["game.exe", "demo.exe"] {}
 "#;
         let formatted = format_source(source).unwrap();
         assert_eq!(formatted, expected);

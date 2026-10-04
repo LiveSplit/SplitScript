@@ -1,16 +1,26 @@
 // Independent mapped Windows IL2CPP memory, including inline and indirect
 // image starts. Never derive these offsets from the generated profile catalog.
 export function createIl2cppPeFixture({ version = [2021, 3, 11, 23713], width = 64,
-    playerVersion = version, storeVariant = 0, falseCandidate = false } = {}) {
+    playerVersion = version, storeVariant = 0, falseCandidate = false, secondField = false } = {}) {
     const wide = width === 64;
     const pointerBytes = width / 8;
-    const [major, minor] = version;
-    const inline = major <= 2020;
-    const fieldCount = wide
-        ? major === 2018 ? 0x114 : major <= 2020 || major === 6000 && minor >= 7 ? 0x11c : major === 2021 ? 0x120 : 0x124
-        : major === 2018 ? 0xac : major <= 2021 ? 0xa8 : 0xac;
-    const staticsOffset = major === 6000 && minor >= 7 ? (wide ? 0x98 : 0x4c)
-        : major === 6000 && minor >= 5 ? (wide ? 0xa0 : 0x50) : (wide ? 0xb8 : 0x5c);
+    // Independent layout boundaries: field count x64/x86, statics x64/x86,
+    // image handle storage, and field stride x64/x86.
+    const layouts = [
+        [[2018, 1, 0], [0x110, 0xa8, 0xb8, 0x5c, false, 0x28, 0x18]],
+        [[2018, 2, 0], [0x118, 0xb0, 0xb8, 0x5c, false, 0x28, 0x18]],
+        [[2018, 3, 0], [0x114, 0xac, 0xb8, 0x5c, false, 0x20, 0x14]],
+        [[2019, 1, 0], [0x11c, 0xa8, 0xb8, 0x5c, false, 0x20, 0x14]],
+        [[2020, 2, 0], [0x120, 0xa8, 0xb8, 0x5c, true, 0x20, 0x14]],
+        [[2022, 2, 0], [0x124, 0xac, 0xb8, 0x5c, true, 0x20, 0x14]],
+        [[6000, 5, 0], [0x124, 0xac, 0xa0, 0x50, true, 0x20, 0x14]],
+        [[6000, 6, 0], [0x11c, 0xac, 0x98, 0x4c, true, 0x20, 0x14]],
+    ];
+    const atLeast = start => version[0] > start[0] || version[0] === start[0] &&
+        (version[1] > start[1] || version[1] === start[1] && version[2] >= start[2]);
+    const layout = layouts.findLast(([start]) => atLeast(start))?.[1] ?? layouts[0][1];
+    const fieldCount = layout[wide ? 0 : 1], staticsOffset = layout[wide ? 2 : 3];
+    const inline = !layout[4], fieldStride = layout[wide ? 5 : 6];
     const base = wide ? 0x100001000n : 0x1000n;
     const image = new Uint8Array(0x2000);
     const view = new DataView(image.buffer);
@@ -88,8 +98,10 @@ export function createIl2cppPeFixture({ version = [2021, 3, 11, 23713], width = 
     ptr(klass + BigInt(wide ? 0x10 : 8), 0x22000n); text(0x22000n, "ProfileProbe");
     ptr(klass + BigInt(wide ? 0x18 : 0xc), 0x23000n); text(0x23000n, "");
     ptr(klass + BigInt(wide ? 0x58 : 0x2c), 0);
-    ptr(klass + BigInt(wide ? 0x80 : 0x40), fields); number(klass + BigInt(fieldCount), 2, 1);
-    ptr(fields, 0x24000n); text(0x24000n, "value"); number(fields + BigInt(wide ? 0x18 : 0xc), 4, 0x10);
+    ptr(klass + BigInt(wide ? 0x80 : 0x40), fields); number(klass + BigInt(fieldCount), 2, secondField ? 2 : 1);
+    if (secondField) { ptr(fields, 0x24100n); text(0x24100n, "ignored"); }
+    const valueField = fields + BigInt(secondField ? fieldStride : 0);
+    ptr(valueField, 0x24000n); text(0x24000n, "value"); number(valueField + BigInt(wide ? 0x18 : 0xc), 4, 0x10);
     ptr(klass + BigInt(staticsOffset), statics); number(statics + 0x10n, 4, 42);
     const player = new Uint8Array(0x1000), playerBase = 0x500000n;
     if (playerVersion) {
@@ -106,7 +118,7 @@ export function createIl2cppPeFixture({ version = [2021, 3, 11, 23713], width = 
         word(0x334, playerVersion[3]); word(0x336, playerVersion[2]);
     }
     let reads = 0;
-    return { base, image, memory, assemblies, typeInfo, klass, version, width,
+    return { base, image, memory, assemblies, typeInfo, klass, version, width, handles: !inline,
         get reads() { return reads; },
         process: {
             pointerSize: pointerBytes,

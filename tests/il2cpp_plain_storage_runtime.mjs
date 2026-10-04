@@ -13,7 +13,7 @@ for (const [choice, profile] of profiles.entries()) {
         'out of range', 'null input', 'class overflow', 'type overflow', 'unaligned handle',
         'negative index', 'index zero']) {
         const f = createIl2cppPeFixture(profile), {memory} = f;
-        const bytes = profile.width / 8, p = BigInt(bytes), handles = profile.version[0] >= 2021;
+        const bytes = profile.width / 8, p = BigInt(bytes), handles = f.handles;
         if (handles && mode === 'negative index' || !handles && mode === 'unaligned handle') continue;
         const limit = (1n << BigInt(profile.width)) - 1n;
         const number = (at, size, value) => {

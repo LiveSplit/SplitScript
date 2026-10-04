@@ -99,7 +99,7 @@ for (const shape of (publicProof ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4])) for (c
     }
     const pristine = new Map(memory);
     if (mode === 'generic' || mode.includes('generic')) {
-        const generic = writeGenericType({...options, cachedClass:f.root}, resolvedType, mode === 'generic value');
+        const generic = writeGenericType({...options, cachedClass:f.root, parentClass:f.owner}, resolvedType, mode === 'generic value');
         if (mode === 'null generic cache') ptr(generic.cached, 0);
         if (mode === 'unreadable generic cache') memory.delete(generic.cached);
     }

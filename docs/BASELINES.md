@@ -2935,3 +2935,49 @@ The generated fixture's retained complete-query cache fell from 13.76 MiB to
 this change therefore claims improvement for revision-building editor queries
 and retained ownership, not for query work that executes after every requested
 product is already cached.
+
+
+## ASR follow-up step 1: IL2CPP boundary profiles (2026-10-04)
+
+The fresh starting point at `bff00fe` reproduced the tracked Unity baseline
+exactly. Both sides use native Release `splitc` and its built-in Release Wasm
+size optimizer, Rust 1.99.0 and Node 24.14.0. No external optimizer was used.
+
+| Fixture | Before | After | Change |
+| --- | ---: | ---: | ---: |
+| Lunistice, explicit profile | 26,151 | 26,142 | -9 |
+| Lunistice, automatic selection | 109,217 | 108,592 | -625 |
+| IL2CPP scalar / unused String | 17,422 | 17,413 | -9 |
+| IL2CPP String | 18,198 | 18,189 | -9 |
+| IL2CPP array | 24,636 | 24,655 | +19 |
+| IL2CPP nested array | 25,693 | 25,712 | +19 |
+| IL2CPP List | 28,598 | 28,626 | +28 |
+| IL2CPP Map | 37,983 | 38,008 | +25 |
+| IL2CPP Set | 37,891 | 37,916 | +25 |
+
+Non-Unity and explicit Mono module sizes are unchanged. Scratch reservations,
+ABI read capacity and initial pages are unchanged across all fixtures.
+Collection-free IL2CPP outputs retain neither generic storage classification
+nor automatic profile lookup. The measured catalog shrinks from 22 entries to
+16, with patch-floor selection and an explicit pre-2018.1 rejection.
+
+The small collection growth replaces an unstable per-profile value-type bit
+with checked parent metadata (`System.ValueType`, or reference storage for
+other/no parents). This fixes generic collection classification across versions
+that share ASR offsets but move their value-type bit. It adds no classifier to
+scripts that do not read collections. The dropped profile member accounts for
+the small reduction in explicit scalar/String/Lunistice outputs. Function names
+containing expression IDs change because the generated standard library changed;
+these renumberings do not mean new features are retained.
+
+Lunistice's only source change is `unity2022_3_0f1X64()` to the equivalent
+`unity2022_2_0f1X64()` boundary profile. Base-game/DLC synthetic scenarios pass;
+the user also reported that the delivered 26,142-byte checkpoint works. That
+artifact is byte-identical to the final build after the generic-interface fix.
+
+The baseline report/source/Wasm checkpoint is in `target/asr-followup/00-baseline/`;
+the step-1 checkpoint is in `target/asr-followup/01-il2cpp-profiles/`. These local
+artifacts are deliberately ignored by Git. See `UNITY_ASR_FOLLOWUP_PLAN.md` for
+remaining work and verification evidence. All builds and tests use the serialized
+resource guard; native builds stay within the existing 3,072 MiB ceiling and
+compiler/runtime runs within 768 MiB. No game was launched by the agent.

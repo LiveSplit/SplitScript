@@ -1607,7 +1607,7 @@ mod tests {
     fn explicit_unity_backends_exclude_opposite_runtime_types() {
         for (provider, excluded) in [
             (
-                "Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64())",
+                "Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())",
                 StdlibTypeId::MonoModule,
             ),
             ("Unity.mono(MonoVersion.V2)", StdlibTypeId::UnityModule),

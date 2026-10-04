@@ -420,7 +420,7 @@ mod tests {
     #[test]
     fn reused_hir_matches_full_rebuild_after_managed_pruning() {
         for provider in [
-            "Unity.il2cpp(Il2CppProfile.unity2022_3_0f1X64())",
+            "Unity.il2cpp(Il2CppProfile.unity2022_2_0f1X64())",
             "Unity.mono(MonoVersion.V2)",
             "Unity",
         ] {

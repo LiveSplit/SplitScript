@@ -936,7 +936,7 @@ mod tests {
 
     #[test]
     fn state_providers_can_select_typed_configurations() {
-        let source = r#"state Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64()) ["game.exe"] {}"#;
+        let source = r#"state Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64()) ["game.exe"] {}"#;
         let program = parse(source, lex(source, SyntaxMode::Program).unwrap()).unwrap();
         let provider = program.state.unwrap().provider.unwrap();
         assert_eq!(provider.name, "Unity");

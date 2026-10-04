@@ -227,7 +227,7 @@ to inference or code generation.
     source design has been approved.
 - [x] Make Unity an attachment/state provider with an automatic form and
   explicit backend/version forms, including `state Unity [...]`,
-  `state Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64()) [...]`, and `state Unity.mono(...) [...]`.
+  `state Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64()) [...]`, and `state Unity.mono(...) [...]`.
   Provider setup is cooperative and cancelled with the process. Ordinary state
   fields can read generated managed members without manually retaining classes,
   static tables, instance addresses, or offsets.
@@ -339,6 +339,8 @@ to inference or code generation.
   scanner fixes/capabilities. Preserve existing nested values and snapshots;
   verify already-covered plain-class support instead of rewriting it. Keep
   scanner tuning optional and measure against the current Release pipeline.
+  IL2CPP boundary profiles are implemented; the tested Lunistice checkpoint is
+  26,142 bytes explicit. Mono profiles are next.
 - [ ] Exercise the managed collection surface when revisiting Alba and A Short
   Hike. Arrays and remote `List<T>` materialize as `[T]`; remote maps and sets
   retain `Map` and `Set` semantics. Keep dynamic typed tag values as a separate

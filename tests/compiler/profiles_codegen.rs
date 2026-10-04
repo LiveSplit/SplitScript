@@ -138,8 +138,8 @@ fn explicit_il2cpp_profiles_omit_the_measured_catalog_and_version_lookup() {
 #[test]
 fn explicit_il2cpp_width_omits_opposite_discovery() {
     for (width, constructor) in [
-        (64, "Il2CppProfile.unity2022_3_0f1X64()"),
-        (32, "Il2CppProfile.unity2022_3_0f1X86()"),
+        (64, "Il2CppProfile.unity2022_2_0f1X64()"),
+        (32, "Il2CppProfile.unity2022_2_0f1X86()"),
     ] {
         for alias in [false, true] {
             let declaration = if alias {
@@ -355,7 +355,7 @@ fn flat_schema_names_omit_nested_matching_and_unused_nested_declarations() {
     for provider in [
         "Unity",
         "Unity.mono(MonoVersion.V2)",
-        "Unity.il2cpp(Il2CppProfile.unity2022_3_0f1X64())",
+        "Unity.il2cpp(Il2CppProfile.unity2022_2_0f1X64())",
     ] {
         let source = format!(
             r#"
@@ -503,7 +503,7 @@ fn binary_identity_readers_follow_the_requested_format() {
 #[test]
 fn managed_metadata_demand_ignores_dead_and_debug_reads() {
     for provider in [
-        "Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64())",
+        "Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())",
         "Unity.mono(MonoVersion.V2)",
         "Unity",
     ] {
@@ -565,7 +565,7 @@ fn managed_metadata_demand_ignores_dead_and_debug_reads() {
 #[test]
 fn grouped_field_binding_uses_only_demanded_fields() {
     for provider in [
-        "Unity.il2cpp(Il2CppProfile.unity2022_3_0f1X64())",
+        "Unity.il2cpp(Il2CppProfile.unity2022_2_0f1X64())",
         "Unity.mono(MonoVersion.V2)",
         "Unity",
     ] {
@@ -635,7 +635,7 @@ fn unused_range_types_do_not_change_wasm() {
 #[test]
 fn grouped_conditional_field_binding_prunes_unused_slots() {
     for provider in [
-        "Unity.il2cpp(Il2CppProfile.unity2022_3_0f1X64())",
+        "Unity.il2cpp(Il2CppProfile.unity2022_2_0f1X64())",
         "Unity.mono(MonoVersion.V2)",
         "Unity",
     ] {
@@ -689,7 +689,7 @@ fn grouped_conditional_field_binding_prunes_unused_slots() {
 fn class_verification_follows_reachable_snapshots_and_live_reads() {
     for selector in [
         "Unity.mono(MonoVersion.V2)",
-        "Unity.il2cpp(Il2CppProfile.unity2022_3_0f1X64())",
+        "Unity.il2cpp(Il2CppProfile.unity2022_2_0f1X64())",
         "Unity",
     ] {
         for (expression, snapshot) in [
@@ -744,7 +744,7 @@ fn managed_snapshot_demand_keeps_unprojected_instance_fields() {
         image "Assembly-CSharp" {
             class Probe { static Probe instance; i32 value; String snapshotText; }
         }
-        state Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64()) ["game.exe"] { probe = Probe.instance?.snapshot()?; }
+        state Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64()) ["game.exe"] { probe = Probe.instance?.snapshot()?; }
         whileAttached { print(current.probe.value) }
     "#;
     let (wasm, report) = release_emission(source);
@@ -772,7 +772,7 @@ fn managed_metadata_keeps_automatic_evidence_but_prunes_unused_explicit_shape_fi
                 else { i32 evidenceDemo; }
             }
         }
-        state Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64()) ["game.exe"] { value = Probe.value?; }
+        state Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64()) ["game.exe"] { value = Probe.value?; }
     "#;
     for (suffix, present) in [("", true), ("onAttach { edition = Edition.Base }", false)] {
         let (wasm, _) = release_emission(&format!("{source}\n{suffix}"));
@@ -804,7 +804,7 @@ fn scratch_reservations_follow_reachable_operations() {
         format!(
             r#"
         image "Assembly-CSharp" {{ class Probe {{ {field} }} }}
-        state Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64()) ["game.exe"] {{ value = Probe.value?; }}
+        state Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64()) ["game.exe"] {{ value = Probe.value?; }}
     "#
         )
     };
@@ -954,7 +954,7 @@ fn release_managed_report_excludes_unused_strings_and_opposite_backend() {
         )
     };
     for (provider, excluded) in [
-        ("Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64())", "Mono"),
+        ("Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())", "Mono"),
         ("Unity.mono(MonoVersion.V2)", "Il2Cpp"),
     ] {
         let ordinary = compile(provider, "", "value");
@@ -1313,7 +1313,7 @@ fn managed_reference_snapshot_reads_the_complete_layout_refined_shape() {
             }
         }
 
-        state Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64()) ["game.exe"] {
+        state Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64()) ["game.exe"] {
             manager: GameManager = GameManager.instance?.snapshot()?;
         }
 
@@ -1377,7 +1377,7 @@ fn managed_reference_snapshot_reads_the_complete_layout_refined_shape() {
                     i32 points;
                 }
             }
-            state Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64()) ["game.exe"] {
+            state Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64()) ["game.exe"] {
                 points: i32 = GameManager.instance?.points?;
             }
         "#,
@@ -1451,7 +1451,7 @@ fn unused_nested_managed_classes_do_not_retain_object_walk_helpers() {
         image "Assembly-CSharp" {
             class Flat { static Flat instance; i32 value; }
         }
-        state Unity.il2cpp(Il2CppProfile.unity2022_3_0f1X64()) ["game.exe"] {
+        state Unity.il2cpp(Il2CppProfile.unity2022_2_0f1X64()) ["game.exe"] {
             value = Flat.instance?.snapshot()?;
         }
     "#;
@@ -1506,7 +1506,7 @@ fn managed_string_decoders_are_retained_only_for_reachable_reads() {
                     }}
                 }}
 
-                state Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64()) ["game.exe"] {{
+                state Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64()) ["game.exe"] {{
                     {state_fields}
                 }}
             "#
@@ -1576,7 +1576,7 @@ fn explicit_unity_backends_prune_the_unreachable_schema_binder() {
     };
 
     let explicit =
-        compile_names(r#"state Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64()) ["game.exe"]"#);
+        compile_names(r#"state Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64()) ["game.exe"]"#);
     assert!(explicit.iter().any(|name| name.contains("Il2Cpp")));
     assert!(
         explicit.iter().all(|name| !name.contains("Mono")),

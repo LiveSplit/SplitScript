@@ -1305,7 +1305,7 @@ fn unity_provider_preparation_is_selected_typed_and_lowered_before_attachment() 
     for (source, selector) in [
         (r#"state Unity ["game.exe"] {}"#, None),
         (
-            r#"state Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64()) ["game.exe"] {}"#,
+            r#"state Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64()) ["game.exe"] {}"#,
             Some(0),
         ),
         (

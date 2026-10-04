@@ -43,19 +43,41 @@ if (explicitWidth === "invalid") {
     cases++;
 } else {
 for (const profile of profiles.builds) {
-    await run(profile.name, createIl2cppPeFixture(profile), profile.name);
+    await run(profile.name, createIl2cppPeFixture({...profile, secondField: true}), profile.name);
 }
 for (const width of [32, 64]) {
     const profile = profiles.builds.find(p => p.width === width && p.version[0] === 2022);
     await run(`false vector ${width}`, createIl2cppPeFixture({ ...profile, falseCandidate: true }), profile.name);
     await run(`Lunistice demo nearest ${width}`, createIl2cppPeFixture({ ...profile, playerVersion: [2022, 3, 13, 37029] }), profile.name);
-    for (const playerVersion of [[2023, 1, 1, 0], [2023, 1, 0, 37029]]) {
-        const newest = profiles.builds.find(p => p.width === width && p.version[0] === 2023 && p.version[2] === 22);
-        await run(`nearest selects newest in family ${width}`, createIl2cppPeFixture({ ...newest, playerVersion }), newest.name);
+    // Probe each boundary and the immediately preceding minor; fourth
+    // components must never influence the patch-based choice.
+    const boundaries = [[2018,1,0], [2018,2,0], [2018,3,0], [2019,1,0],
+        [2020,2,0], [2022,2,0], [6000,5,0], [6000,6,0]];
+    for (const [index, start] of boundaries.entries()) {
+        for (const fourth of [0, 65535]) {
+            const expected = profiles.builds.find(p => p.width === width && p.version.slice(0,3).join('.') === start.join('.'));
+            await run(`boundary ${start} / ${fourth} / ${width}`,
+                createIl2cppPeFixture({...expected, playerVersion: [...start, fourth], secondField: true}), expected.name);
+        }
+        if (index > 0) {
+            const previous = boundaries[index-1];
+            const expected = profiles.builds.find(p => p.width === width && p.version.slice(0,3).join('.') === previous.join('.'));
+            await run(`before boundary ${start} / ${width}`, createIl2cppPeFixture({...expected,
+                playerVersion: [start[0], start[1]-1, 65535, 65535]}), expected.name);
+        }
     }
-    const oldest = profiles.builds.find(p => p.width === width && p.version[0] === 2018);
-    await run(`older than measured ${width}`, createIl2cppPeFixture({ ...oldest, playerVersion: [5, 6, 0, 0] }), oldest.name);
-    const newest = profiles.builds.find(p => p.width === width && p.version[0] === 6000 && p.version[1] === 7);
+    for (const playerVersion of [[5,6,0,0], [2018,0,65535,65535]]) {
+        const host = await SplitScriptHost.instantiate(wasmPath);
+        const fixture = createIl2cppPeFixture({width, playerVersion});
+        host.addProcess("game.exe", fixture.process); host.start();
+        host.updateUntil(() => host.messages.some(m => m.includes("predates the first measured layout")), "reject unsupported player");
+        host.update(20); assert(!host.messages.includes("42"));
+        host.setProcessOpen("game.exe", false); host.update();
+        host.addProcess("game.exe", createIl2cppPeFixture(profile).process);
+        host.updateUntil(() => host.messages.includes("42"), "reattach after unsupported version", 2000);
+        cases++;
+    }
+    const newest = profiles.builds.find(p => p.width === width && p.version[0] === 6000 && p.version[1] === 6);
     await run(`newer than measured ${width}`, createIl2cppPeFixture({ ...newest, playerVersion: [6001, 1, 0, 0] }), newest.name);
     if (width === 32) {
         for (const storeVariant of [1, 2]) {

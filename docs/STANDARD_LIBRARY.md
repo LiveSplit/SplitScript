@@ -341,7 +341,7 @@ Prefer this form unless the exact target layout is already known and automatic
 detection is inappropriate. Such a target may select
 `Unity.mono(MonoVersion.V1)`, `Unity.mono(MonoVersion.V1Cattrs)`,
 `Unity.mono(MonoVersion.V2)`, `Unity.mono(MonoVersion.V3)`, or an IL2CPP layout
-such as `Unity.il2cpp(Il2CppProfile.unity2021_3_11f1X64())` in the state header. These selectors configure the
+such as `Unity.il2cpp(Il2CppProfile.unity2020_2_0f1X64())` in the state header. These selectors configure the
 provider; they are not callable discovery functions.
 
 For Mono, `Unity.mono(...)` selects Windows PE32/PE64 layouts.
