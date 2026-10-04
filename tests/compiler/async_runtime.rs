@@ -5475,11 +5475,8 @@ fn unity_managed_schemas_are_typed_and_suspension_safe() {
 
 #[test]
 fn unity_static_data_is_emitted_only_when_required() {
-    const METADATA_SIGNATURE: &[u8] = b"global-metadata.dat\0";
-    let contains_metadata = |wasm: &[u8]| {
-        wasm.windows(METADATA_SIGNATURE.len())
-            .any(|window| window == METADATA_SIGNATURE)
-    };
+    let contains_metadata =
+        |wasm: &[u8]| contains_string_literal(wasm, b"il2cpp_domain_get_assemblies");
     let defined_functions = |wasm: &[u8]| {
         Parser::new(0)
             .parse_all(wasm)

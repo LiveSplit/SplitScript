@@ -87,6 +87,18 @@ fn il2cpp_generic_storage_profiles() {
     );
 }
 
+#[test]
+fn il2cpp_instruction_decoder_runtime() {
+    run_layout_fixtures(
+        "instruction-decoder",
+        "tests/il2cpp_instruction_decode_runtime.mjs",
+        [(
+            "il2cpp",
+            include_str!("../tests/il2cpp_instruction_decode.split"),
+        )],
+    );
+}
+
 fn run_layout_fixtures<const N: usize>(kind: &str, harness: &str, fixtures: [(&str, &str); N]) {
     for (backend, source) in fixtures {
         let mut parsed = parse(source).unwrap();

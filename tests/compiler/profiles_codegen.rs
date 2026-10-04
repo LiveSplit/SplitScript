@@ -162,8 +162,8 @@ fn explicit_il2cpp_width_omits_opposite_discovery() {
                 "DiscoverIl2Cpp{}::poll",
                 if width == 64 { 32 } else { 64 }
             )));
-            assert_eq!(retained("Il2CppTable32::poll"), width == 32);
-            assert_eq!(retained("Il2CppNameReference32::poll"), width == 32);
+            assert!(!retained("Il2CppTable32") && !retained("Il2CppNameReference32"));
+            assert!(!contains_string_literal(&wasm, b"global-metadata.dat"));
             assert!(
                 !retained("Il2CppProfileIsValid"),
                 "Release must omit authoring-only profile validation"

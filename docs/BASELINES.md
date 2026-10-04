@@ -3008,7 +3008,7 @@ instruction discovery; its selected descriptor survives that asynchronous walk.
 The early intermediate automatic Lunistice measurement was 99,807 bytes before
 that correction; 101,781 is the verified checkpoint.
 
-Explicit Windows Mono fixtures shrink by 25–106 bytes. The two explicit Unix
+Explicit Windows Mono fixtures shrink by 25â€“106 bytes. The two explicit Unix
 fixtures grow by less than 200 bytes with the complete descriptor, runtime-library
 selection, and profile-width checks. They retain only their own platform's
 assembly-export reader, with no identity catalog or player-version discovery.
@@ -3022,3 +3022,53 @@ reference/completion checks, reproducible importer verification, formatting,
 and Lunistice base/DLC fixtures. Native Linux/macOS game testing was not done.
 The source, Wasm, reports and hashes are frozen in
 `target/asr-followup/02-mono-profiles/`; the new game-test checkpoint awaits the user.
+
+## ASR follow-up step 3: IL2CPP export discovery (2026-10-04)
+
+Same Release pipeline and toolchain, compiled from the working tree based on
+`e2889ab`. The reviewed report is `tests/baselines/unity.json`.
+
+| Fixture | Step 2 | Step 3 | Change |
+| --- | ---: | ---: | ---: |
+| Lunistice, explicit profile | 26,142 | 33,022 | +6,880 |
+| Lunistice, automatic selection | 101,781 | 104,790 | +3,009 |
+| IL2CPP scalar / unused String | 17,413 | 24,356 | +6,943 |
+| IL2CPP x86 scalar | 18,237 | 24,535 | +6,298 |
+| IL2CPP List | 28,626 | 35,776 | +7,150 |
+| IL2CPP Map | 38,008 | 44,924 | +6,916 |
+| IL2CPP Set | 37,916 | 44,879 | +6,963 |
+
+All non-Unity and explicit Mono fixtures are size-stable. IL2CPP builds now pay
+for the exported-function walk even with an explicit layout: selecting a layout
+does not supply the game's metadata-global addresses. Unused managed String
+still adds zero bytes to the scalar fixture. No profile, scene or collection
+catalog was added to the explicit scalar/Lunistice path.
+
+For explicit Lunistice the code section grows by 6,858 bytes, types by 134,
+function declarations by 40, and globals by 1; data shrinks by 153. The new
+private walk/cache helpers occupy 9,066 function-body bytes (including the
+inlined decoder and exception-directory reader), while the PE export reader
+adds 1,008. These are gross figures, not the net change: the old discovery was
+partly inlined into `update`, whose body shrinks from 11,881 to 9,282, and the
+880 bytes of old window/inside helpers disappear. Shared helper placement and
+function-index encoding account for smaller changes elsewhere. The automatic
+build replaces both old width-specific routes with the shared walk, so its net
+increase is smaller. The old signature/global-metadata route is completely gone.
+
+This is a functional discovery cost, not a temporary duplicate or a promise to
+recover the former size later. No compiler optimization or output pipeline was
+changed. Explicit builds retain their chosen entry point/profile; the small
+instruction decoder shares x86/x64 handling internally.
+
+Scratch decreases by 24 bytes in explicit IL2CPP builds and 16 in automatic
+Unity builds. The largest typed ABI read rises to 256 bytes for the instruction
+cache; initial memory remains two pages for every affected fixture. Queues are
+allocated only during IL2CPP attachment and bounded like upstream: 512 entries
+per level, 1,024 visited functions, 64 pending branches and 2,048 instructions
+per function. Work yields after 64 steps, including queue transitions.
+
+The source, Wasm, reports and hashes are frozen in
+`target/asr-followup/03-il2cpp-discovery/`. Lunistice source is unchanged from
+step 2. Base/DLC fixtures pass, including zero whole-module discovery scans;
+the user reported that this exact checkpoint worked in-game. No game was
+launched by the agent.

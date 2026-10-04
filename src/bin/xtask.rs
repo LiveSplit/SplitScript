@@ -1202,6 +1202,20 @@ const RUNTIME_FIXTURES: &[RuntimeFixture] = &[
     },
     RuntimeFixture {
         source: "tests/il2cpp_profiles.split",
+        output: "il2cpp_export_walk_debug.wasm",
+        profile: "debug",
+        harness: "tests/il2cpp_export_walk_runtime.mjs",
+        extra_arguments: &[],
+    },
+    RuntimeFixture {
+        source: "tests/il2cpp_profiles.split",
+        output: "il2cpp_export_walk_release.wasm",
+        profile: "release",
+        harness: "tests/il2cpp_export_walk_runtime.mjs",
+        extra_arguments: &[],
+    },
+    RuntimeFixture {
+        source: "tests/il2cpp_profiles.split",
         output: "unity_metadata_bounds.wasm",
         profile: "release",
         harness: "tests/unity_metadata_bounds_runtime.mjs",

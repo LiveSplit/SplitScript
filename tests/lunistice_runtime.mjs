@@ -1,3 +1,4 @@
+import {installIl2cppExports} from './support/il2cpp_exports_fixture.mjs';
 import fs from "node:fs";
 
 const wasmPath = process.argv[2];
@@ -47,35 +48,12 @@ const field = (table, index, nameAddress, offset) => {
     view.setUint32(table + index * 0x20 + 0x18, offset, true);
 };
 
-// Put each full-module IL2CPP discovery target deep into a realistically
-// sized image. This makes the fixture exercise many cooperative scan polls
-// instead of accidentally completing every scan in one update.
+// The exports reach the metadata globals without scanning the whole image.
 view.setUint16(0, 0x5a4d, true);
 view.setUint32(0x3c, 0x80, true);
 view.setUint32(0x80, 0x4550, true);
 view.setUint16(0x98, 0x20b, true);
-const assembliesInstruction = 0x100500;
-const metadataAddress = 0x200600;
-const metadataReference = 0x2400700;
-const shiftInstruction = 0x2400720;
-const storeInstruction = 0x2400740;
-memoryImage.set([0x75, 0x11, 0x48, 0x8b, 0x1d], assembliesInstruction);
-view.setInt32(assembliesInstruction + 5, 0x800 - (assembliesInstruction + 9), true);
-memoryImage.set([0x48, 0x3b, 0x1d], assembliesInstruction + 9);
-view.setInt32(assembliesInstruction + 12, 0x808 - (assembliesInstruction + 16), true);
-string(metadataAddress, "global-metadata.dat");
-// Real GameAssembly images contain thousands of unrelated LEA instructions.
-// Checking only one candidate per update made source-defined Unity discovery
-// take about a minute despite every individual byte-range scan being bounded.
-for (let decoy = 0x400000; decoy < 0x2400000; decoy += 0x1000) {
-    memoryImage.set([0x48, 0x8d, 0x0d], decoy);
-    view.setInt32(decoy + 3, metadataAddress + 1 - (decoy + 7), true);
-}
-memoryImage.set([0x48, 0x8d, 0x0d], metadataReference);
-view.setInt32(metadataReference + 3, metadataAddress - (metadataReference + 7), true);
-memoryImage.set([0x48, 0xc1, 0xe9], shiftInstruction);
-memoryImage.set([0x48, 0x89, 0x05], storeInstruction);
-view.setInt32(storeInstruction + 3, 0x900 - (storeInstruction + 7), true);
+installIl2cppExports(memoryImage, {base: 0x1000n, assemblyCode: 0x100500, typeCode: 0x2400700});
 pointer(0x800, 0x1810);
 pointer(0x808, 0x1818);
 pointer(0x810, 0x1a00);

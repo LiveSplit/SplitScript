@@ -1480,113 +1480,15 @@ namespace Unity {
     }
 
     private fn discoverIl2cpp64(runtime: Module, profile: Il2CppProfile) -> async UnityModule {
-        let assemblies = await Unity.il2cppAssemblies(runtime, true)
-        let metadata = await runtime.scan(sig"67 6C 6F 62 61 6C 2D 6D 65 74 61 64 61 74 61 2E 64 61 74 00")
-        let reference = await runtime.scanRelative32Target(sig"48 8D 0D ?? ?? ?? ??", 3, metadata)
-        let shift = await Unity.il2cppScanWindow(runtime, reference.add(3), 0x200, sig"48 C1 E9 ??")
-        let store = await Unity.il2cppScanWindow(runtime, shift.add(4), 0x100, sig"48 89 05 ?? ?? ?? ??")
-        let table = retry process.readRelative32(store.add(3))
-        if !Unity.il2cppInside(runtime, table, 8) {
-            print("IL2CPP type table lies outside its module")
-            await process.closed()
-        }
+        let assemblies = await UnityIl2CppWalk.find(runtime, true, false)
+        let table = await UnityIl2CppWalk.find(runtime, true, true)
         return UnityModule { assemblies, typeInfoTable: table, profile, pointerSize: 8 }
     }
 
     private fn discoverIl2cpp32(runtime: Module, profile: Il2CppProfile) -> async UnityModule {
-        let assemblies = await Unity.il2cppAssemblies(runtime, false)
-        let metadata = await runtime.scan(sig"67 6C 6F 62 61 6C 2D 6D 65 74 61 64 61 74 61 2E 64 61 74 00")
-        let reference = await Unity.il2cppNameReference32(runtime, metadata)
-        let table = await Unity.il2cppTable32(runtime, reference.add(1))
-        if !Unity.il2cppInside(runtime, table, 4) {
-            print("IL2CPP type table lies outside its module")
-            await process.closed()
-        }
+        let assemblies = await UnityIl2CppWalk.find(runtime, false, false)
+        let table = await UnityIl2CppWalk.find(runtime, false, true)
         return UnityModule { assemblies, typeInfoTable: table, profile, pointerSize: 4 }
-    }
-
-    private fn il2cppInside(runtime: Module, at: address, width: u64) -> bool {
-        if at < runtime.address { return false }
-        return match runtime.boundedAddress((at as u64) - (runtime.address as u64), width) {
-            Ok(_) => true,
-            Err(_) => false,
-        }
-    }
-
-    private fn il2cppWindow(runtime: Module, at: address, maximum: u64) -> u64 {
-        if !Unity.il2cppInside(runtime, at, 1) { return 0 }
-        let remaining = runtime.size - ((at as u64) - (runtime.address as u64))
-        return if remaining < maximum { remaining } else { maximum }
-    }
-
-    private fn il2cppScanWindow(runtime: Module, at: address, maximum: u64, signature: Signature) -> async address {
-        let found = await process.scanOnce(at, Unity.il2cppWindow(runtime, at, maximum), signature)
-        return found else {
-            print("IL2CPP metadata instruction was not found inside its module window")
-            await process.closed()
-        }
-    }
-
-    // Validate both operands, not just the instruction prefix. Decoys are skipped.
-    private fn il2cppAssemblies(runtime: Module, wide: bool) -> async address {
-        let signature = if wide { sig"75 ?? 48 8B 1D ?? ?? ?? ?? 48 3B 1D ?? ?? ?? ??" }
-            else { sig"75 ?? 8B 35 ?? ?? ?? ?? 2B F9 3B 35 ?? ?? ?? ??" }
-        let cursor: u64 = 0
-        let width: u64 = if wide { 8 } else { 4 }
-        while cursor < runtime.size {
-            let found = await process.scanOnce(runtime.address.add(cursor), runtime.size - cursor, signature)
-            let instruction = found else break
-            cursor = (instruction as u64) - (runtime.address as u64) + 1
-            let begin = if wide { process.readRelative32(instruction.add(5)) else continue }
-                else { (process.read<u32>(instruction.add(4)) else continue) as address }
-            let end = if wide { process.readRelative32(instruction.add(12)) else continue }
-                else { (process.read<u32>(instruction.add(12)) else continue) as address }
-            if Unity.il2cppInside(runtime, begin, width * 2) && end == begin.add(width) { return begin }
-        }
-        print("IL2CPP assemblies vector instruction was not found inside its module")
-        await process.closed()
-    }
-
-    private fn il2cppNameReference32(runtime: Module, metadata: address) -> async address {
-        let cursor: u64 = 0
-        while cursor < runtime.size {
-            let found = await process.scanOnce(runtime.address.add(cursor), runtime.size - cursor, sig"68 ?? ?? ?? ?? E8")
-            let instruction = found else break
-            cursor = (instruction as u64) - (runtime.address as u64) + 1
-            let target = process.read<u32>(instruction.add(1)) else continue
-            if target as address == metadata { return instruction }
-        }
-        print("IL2CPP metadata name reference was not found inside its module")
-        await process.closed()
-    }
-
-    private fn il2cppTable32(runtime: Module, at: address) -> async address {
-        let span = Unity.il2cppWindow(runtime, at, 0x400)
-        let earliest: address = 0
-        let table: address = 0
-        let pattern: u32 = 0
-        while pattern < 3 {
-            let signature = if pattern == 0 { sig"C1 EA ?? 52 E8 ?? ?? ?? ?? A3 ?? ?? ?? ??" }
-                else if pattern == 1 { sig"C1 EA ?? 52 E8 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? A3 ?? ?? ?? ??" }
-                else { sig"FF B0 F4 00 00 00 E8 ?? ?? ?? ?? A3 ?? ?? ?? ??" }
-            let operand: u64 = if pattern == 0 { 10 } else if pattern == 1 { 16 } else { 12 }
-            let cursor: u64 = 0
-            while cursor < span {
-                let found = await process.scanOnce(at.add(cursor), span - cursor, signature)
-                let instruction = found else break
-                cursor = (instruction as u64) - (at as u64) + 1
-                let store = instruction.add(operand)
-                let candidate = (process.read<u32>(store) else continue) as address
-                if Unity.il2cppInside(runtime, candidate, 4) && (earliest == 0 || store < earliest) {
-                    earliest = store
-                    table = candidate
-                }
-            }
-            pattern += 1
-        }
-        if earliest != 0 { return table }
-        print("IL2CPP metadata instruction was not found inside its module window")
-        await process.closed()
     }
 
     // Discovers the Mono metadata used by the generated Unity schema binder.
@@ -15604,5 +15506,432 @@ private struct UnityKeyedRead {
             index += 1
         }
         return true
+    }
+}
+
+// ASR ce7a966: instruction-boundary IL2CPP export discovery.
+// Private and demand-created; queues have the same finite limits as upstream.
+/// A bounded instruction cache for IL2CPP export discovery.
+///
+/// Kept private and created only for demanded IL2CPP attachment.
+///
+/// # Example
+///
+/// Discover a managed game
+///
+/// ```splitscript
+/// state Unity ["code-walk.exe"] {}
+/// ```
+@representation(gcStruct, nullable)
+@valueUsage(localVariable, structField)
+private struct UnityIl2CppCode {
+    /// Current instruction and first cached byte; mutable within the private cursor.
+    private positions: [address; 2],
+    /// Demand-created instruction block, absent at a short module tail.
+    private cache: [[u8; 256]?; 1],
+    /// Whether any remote instruction read needs a fresh attempt.
+    private pending: [bool; 1],
+    /// Mapped module containing every accepted code and global address.
+    private module: Module,
+
+    private fn prepare(at: address) -> bool {
+        self.positions[0] = at
+        if at < self.module.address { return false }
+        let offset = (at as u64) - (self.module.address as u64)
+        if offset >= self.module.size { return false }
+        let left = self.module.size - offset
+        let ahead: u64 = if left < 16 { left } else { 16 }
+        if at >= self.positions[1] && (at as u64) - (self.positions[1] as u64) <= 256 - ahead {
+            match self.cache[0] { Some(_) => return true, None => {} }
+        }
+        self.cache[0] = None
+        if left >= 256 {
+            let fresh = process.read<[u8; 256]>(at) else { self.pending[0] = true; return false }
+            self.cache[0] = Some(fresh)
+            self.positions[1] = at
+        }
+        return true
+    }
+
+    private fn byte(offset: u32) -> u8? {
+        let local = (self.positions[0] as u64) - (self.module.address as u64)
+        if local >= self.module.size || offset as u64 >= self.module.size - local { return None }
+        match self.cache[0] {
+            Some(bytes) => {
+                let index = (self.positions[0] as u64) - (self.positions[1] as u64) + offset as u64
+                if index < 256 { return Some(bytes[index as u32]) }
+            },
+            None => {},
+        }
+        let value = process.read<u8>(self.module.boundedAddress(local + offset as u64, 1) else return None)
+            else { self.pending[0] = true; return None }
+        return Some(value)
+    }
+
+    private fn word(offset: u32) -> u32? {
+        return Some(((self.byte(offset) else return None) as u32) | ((self.byte(offset + 1) else return None) as u32) << 8
+            | ((self.byte(offset + 2) else return None) as u32) << 16 | ((self.byte(offset + 3) else return None) as u32) << 24)
+    }
+
+    private fn matches(offset: u32, bytes: [u8]) -> bool {
+        let index: u32 = 0
+        while index < bytes.length() {
+            if self.byte(offset + index) != Some(bytes[index]) { return false }
+            index += 1
+        }
+        return true
+    }
+
+    private fn target(after: address, relative: i32) -> address? {
+        let offset = (after as u64) - (self.module.address as u64)
+        let next = if relative < 0 {
+            let distance = (- (relative as i64)) as u64
+            if distance > offset { return None }
+            offset - distance
+        } else {
+            if offset > self.module.size || relative as u64 >= self.module.size - offset { return None }
+            offset + relative as u64
+        }
+        return Some(self.module.boundedAddress(next, 1) else return None)
+    }
+
+    // Packed length, flow (next/branch/jump/call/stop), and signed displacement.
+    // A REX prefix applies only immediately before an opcode. Unsupported VEX,
+    // EVEX, address-size prefixes, and far transfers terminate that branch.
+    private fn decode(x64: bool) -> u64? {
+        let at: u32 = 0
+        let operand16 = false
+        let rex: u8 = 0
+        loop {
+            if at >= 15 { return None }
+            let byte = (self.byte(at) else return None)
+            if byte == 0x66 { operand16 = true; rex = 0 }
+            else if byte == 0x26 || byte == 0x2e || byte == 0x36 || byte == 0x3e
+                || byte == 0x64 || byte == 0x65 || byte == 0xf0 || byte == 0xf2 || byte == 0xf3 { rex = 0 }
+            else if byte == 0x67 { return None }
+            else if x64 && byte >= 0x40 && byte <= 0x4f { rex = byte }
+            else { break }
+            at += 1
+        }
+        let wide = (rex & 8) != 0
+        let opcode = (self.byte(at) else return None)
+        at += 1
+        let full: u32 = if operand16 && !wide { 2 } else { 4 }
+        let second: u8 = 0
+        let modrm = false
+        let imm: u32 = 0
+        if opcode == 0x0f {
+            second = (self.byte(at) else return None)
+            at += 1
+            if second == 0x38 || second == 0x3a {
+                at += 1
+                modrm = true
+                if second == 0x3a { imm = 1 }
+            } else if second >= 0x80 && second <= 0x8f {
+                if !x64 && operand16 { return None }
+                imm = 4
+            } else {
+                modrm = !UnityIl2CppCode.plain0f(second)
+                if modrm && UnityIl2CppCode.imm8_0f(second) { imm = 1 }
+            }
+        } else {
+            if opcode == 0xc4 || opcode == 0xc5 || opcode == 0x62 {
+                if x64 || (self.byte(at) else return None) >= 0xc0 { return None }
+            }
+            if opcode == 0x9a || opcode == 0xea { return None }
+            if opcode == 0xe8 || opcode == 0xe9 {
+                if !x64 && operand16 { return None }
+                imm = 4
+            } else if opcode >= 0xb8 && opcode <= 0xbf && wide { imm = 8 }
+            else if opcode >= 0xa0 && opcode <= 0xa3 { imm = if x64 { 8 } else { 4 } }
+            else if opcode == 0xc2 || opcode == 0xca { imm = 2 }
+            else if opcode == 0xc8 { imm = 3 }
+            else if UnityIl2CppCode.imm8(opcode) { imm = 1 }
+            else if UnityIl2CppCode.immFull(opcode) { imm = full }
+            modrm = UnityIl2CppCode.hasModrm(opcode)
+        }
+        let reg: u8 = 0
+        if modrm {
+            let byte = (self.byte(at) else return None)
+            at += 1
+            let mode = byte >> 6
+            let rm = byte & 7
+            reg = (byte >> 3) & 7
+            if mode != 3 && rm == 4 {
+                let sib = (self.byte(at) else return None)
+                at += 1
+                if mode == 0 && (sib & 7) == 5 { at += 4 }
+            }
+            if mode == 2 || mode == 0 && rm == 5 { at += 4 }
+            else if mode == 1 { at += 1 }
+            if (opcode == 0xf6 || opcode == 0xf7) && reg < 2 {
+                at += if opcode == 0xf6 { 1 } else { full }
+            }
+        }
+        let end = at + imm
+        if end > 15 { return None }
+        let last = (self.byte(end - 1) else return None)
+        let flow: u64 = 0
+        let rel: u32 = 0
+        if opcode == 0x0f {
+            if second >= 0x80 && second <= 0x8f { flow = 1; rel = (self.word(end - 4) else return None) }
+            else if second == 0x0b { flow = 4 }
+        } else if opcode >= 0x70 && opcode <= 0x7f || opcode >= 0xe0 && opcode <= 0xe3 || opcode == 0xeb {
+            flow = if opcode == 0xeb { 2 } else { 1 }
+            rel = (last as i8 as i32) as u32
+        } else if opcode == 0xe8 || opcode == 0xe9 {
+            flow = if opcode == 0xe8 { 3 } else { 2 }
+            rel = (self.word(end - 4) else return None)
+        } else if opcode == 0xc2 || opcode == 0xc3 || opcode == 0xca || opcode == 0xcb
+            || opcode == 0xcc || opcode == 0xcf || opcode == 0xff && (reg == 4 || reg == 5) { flow = 4 }
+        return Some((end as u64) | (flow << 8) | ((rel as u64) << 32))
+    }
+
+    private static fn hasModrm(byte: u8) -> bool {
+        let bits: [u32; 8] = [0xf0f0f0f, 0xf0f0f0f, 0x0, 0xa0c, 0xffff, 0x0, 0xff0f00f3, 0xc0c00000]
+        return (bits[(byte as u32) / 32] & (1 << ((byte as u32) % 32))) != 0
+    }
+
+    private static fn imm8(byte: u8) -> bool {
+        let bits: [u32; 8] = [0x10101010, 0x10101010, 0x0, 0xffff0c00, 0xd, 0xff0100, 0x302043, 0x8ff]
+        return (bits[(byte as u32) / 32] & (1 << ((byte as u32) % 32))) != 0
+    }
+
+    private static fn immFull(byte: u8) -> bool {
+        let bits: [u32; 8] = [0x20202020, 0x20202020, 0x0, 0x300, 0x2, 0xff000200, 0x80, 0x300]
+        return (bits[(byte as u32) / 32] & (1 << ((byte as u32) % 32))) != 0
+    }
+
+    private static fn plain0f(byte: u8) -> bool {
+        let bits: [u32; 8] = [0xbe0, 0xff0000, 0x0, 0x800000, 0xffff, 0x707, 0xff00, 0x0]
+        return (bits[(byte as u32) / 32] & (1 << ((byte as u32) % 32))) != 0
+    }
+
+    private static fn imm8_0f(byte: u8) -> bool {
+        let bits: [u32; 8] = [0x8000, 0x0, 0x0, 0xf0000, 0x0, 0x4001010, 0x74, 0x0]
+        return (bits[(byte as u32) / 32] & (1 << ((byte as u32) % 32))) != 0
+    }
+}
+
+/// A cooperative breadth-first IL2CPP export walk.
+///
+/// Kept private and created only for demanded IL2CPP attachment.
+///
+/// # Example
+///
+/// Discover a managed game
+///
+/// ```splitscript
+/// state Unity ["export-walk.exe"] {}
+/// ```
+@representation(gcStruct, nullable)
+@valueUsage(localVariable)
+private struct UnityIl2CppWalk {
+    /// Next level index, call depth, and per-function instruction count.
+    private counters: [u32; 3],
+    /// Function start/end, current branch start, and instruction address.
+    private addresses: [address; 4],
+    /// Function bounds available, active function, active branch, and completion.
+    private flags: [bool; 4],
+    /// Remote instruction bytes and read-failure state.
+    private code: UnityIl2CppCode,
+    /// Whether instructions and pointers use x64 conventions.
+    private x64: bool,
+    /// Whether this walk searches for the type table rather than assemblies.
+    private table: bool,
+    /// Functions at the current call depth; at most 512.
+    private level: [address],
+    /// Unique functions queued for the next depth; at most 512.
+    private next: [address],
+    /// Function entry addresses already visited; at most 1024.
+    private visited: [address],
+    /// Pending branches within this function; at most 64.
+    private branches: [address],
+    /// Starts of decoded ranges within the current function.
+    private walkedFrom: [address],
+    /// Exclusive ends paired with the decoded range starts.
+    private walkedTo: [address],
+
+    private static fn create(module: Module, x64: bool, table: bool, start: address) -> UnityIl2CppWalk {
+        return UnityIl2CppWalk {
+            code: UnityIl2CppCode { module, positions: [0, 0], cache: [None], pending: [false] },
+            x64, table, level: [start], next: [], visited: [], branches: [], walkedFrom: [], walkedTo: [],
+            counters: [0, 0, 0], addresses: [0, 0, 0, 0], flags: [false, false, false, false],
+        }
+    }
+
+    private static fn find(module: Module, x64: bool, table: bool) -> async address {
+        loop {
+            let start = if table {
+                module.peExport("il2cpp_image_get_class")
+                    else module.peExport("il2cpp_type_get_class_or_element_class") else { await nextTick(); continue }
+            } else {
+                module.peExport("il2cpp_domain_get_assemblies") else { await nextTick(); continue }
+            }
+            let walk = UnityIl2CppWalk.create(module, x64, table, start)
+            while !walk.flags[3] {
+                match walk.step() { Some(global) => return global, None => {} }
+                if !walk.flags[3] { await nextTick() }
+            }
+            if !walk.code.pending[0] {
+                print("IL2CPP export walk did not find a supported metadata global")
+                await process.closed()
+            }
+            await nextTick()
+        }
+    }
+
+    // Exception-directory binary search. Invalid or absent bounds behave like
+    // upstream's missing range; all directory and code addresses stay in-module.
+    private fn functionRange(at: address) -> [address; 2]? {
+        if !self.x64 || at < self.code.module.address { return None }
+        let module = self.code.module
+        let header = process.read<u32>(module.boundedAddress(0x3c, 4) else return None) else return None
+        let directory = process.read<[u32; 2]>(module.boundedAddress((header as u64) + 0xa0, 8) else return None) else return None
+        let table = module.boundedAddress(directory[0] as u64, directory[1] as u64) else return None
+        if directory[0] == 0 { return None }
+        let offset = (at as u64) - (module.address as u64)
+        let low: u32 = 0
+        let high = directory[1] / 12
+        while low < high {
+            let middle = low + (high - low) / 2
+            let row = process.read<[u32; 3]>(table.add((middle as u64) * 12)) else return None
+            if row[0] >= row[1] || row[1] as u64 > module.size { return None }
+            if offset < row[0] as u64 { high = middle }
+            else if offset >= row[1] as u64 { low = middle + 1 }
+            else { return Some([module.address.add(row[0] as u64), module.address.add(row[1] as u64)]) }
+        }
+        return None
+    }
+
+    private fn enqueue(target: address) -> None {
+        if self.next.length() < 512 && !self.next.contains(target) { self.next.push(target) }
+    }
+
+    private fn branch(target: address) -> None {
+        if self.branches.length() < 64 { self.branches.push(target) }
+    }
+
+    private fn finishBranch() -> None {
+        if self.addresses[3] > self.addresses[2] && self.walkedFrom.length() < 64 {
+            self.walkedFrom.push(self.addresses[2])
+            self.walkedTo.push(self.addresses[3])
+        }
+        self.flags[2] = false
+    }
+
+    private fn alreadyWalked() -> bool {
+        let index: u32 = 0
+        while index < self.walkedFrom.length() {
+            if self.addresses[3] >= self.walkedFrom[index] && self.addresses[3] < self.walkedTo[index] { return true }
+            index += 1
+        }
+        return false
+    }
+
+    private fn global() -> address? {
+        let code = self.code
+        let operand: u32 = 0
+        let length: u64 = 0
+        if self.x64 {
+            if self.table {
+                let compared = code.matches(7, [0x48, 0x83, 0x3c]) && code.byte(11) == Some(0)
+                let addressed = (code.byte(7) == Some(0x48) || code.byte(7) == Some(0x4c)) && code.matches(8, [0x8d, 0x34])
+                if !code.matches(0, [0x48, 0x8b, 0x05]) || !(compared || addressed) { return None }
+                length = if compared { 12 } else { 11 }
+            } else {
+                if !(code.matches(0, [0x48, 0x8d, 0x05]) || code.matches(0, [0x48, 0x8b, 0x05])) || code.byte(7) != Some(0xc3) { return None }
+                length = 8
+            }
+            operand = 3
+        } else {
+            if self.table {
+                let compared = code.matches(5, [0x83, 0x3c]) && code.byte(8) == Some(0)
+                let loaded = code.matches(5, [0x8b, 0x34])
+                if code.byte(0) != Some(0xa1) || !(compared || loaded) { return None }
+                length = if compared { 9 } else { 8 }
+            } else {
+                let getter = code.byte(0) == Some(0xb8) && code.byte(5) == Some(0xc3)
+                let master = code.byte(0) == Some(0xa1) && code.matches(5, [0x5d, 0xc3])
+                if !(getter || master) { return None }
+                length = if getter { 6 } else { 7 }
+            }
+            operand = 1
+        }
+        if length > (self.addresses[1] as u64) - (self.addresses[3] as u64) { return None }
+        let value = (code.word(operand) else return None)
+        let target = if self.x64 { (code.target(self.addresses[3].add((operand as u64) + 4), value as i32) else return None) }
+            else { value as address }
+        if target < code.module.address { return None }
+        let width: u64 = if self.x64 { 8 } else { 4 }
+        let span = if self.table { width } else { width * 2 }
+        return Some(code.module.boundedAddress((target as u64) - (code.module.address as u64), span) else return None)
+    }
+
+    // Queue transitions count toward the same per-poll budget as instructions.
+    private fn step() -> address? {
+        let work: u32 = 0
+        while work < 64 {
+            work += 1
+            if !self.flags[1] {
+                if self.counters[0] == self.level.length() {
+                    let limit: u32 = if self.table { 4 } else { 1 }
+                    if self.counters[1] >= limit || self.next.isEmpty() { self.flags[3] = true; return None }
+                    self.level.clear()
+                    self.level.extend(self.next)
+                    self.next.clear()
+                    self.counters[0] = 0
+                    self.counters[1] += 1
+                }
+                let function = self.level[self.counters[0]]
+                self.counters[0] += 1
+                if self.visited.contains(function) || self.visited.length() == 1024 { continue }
+                self.visited.push(function)
+                let range = self.functionRange(function)
+                self.flags[0] = false
+                self.addresses[0] = self.code.module.address
+                self.addresses[1] = self.code.module.boundedAddress(self.code.module.size, 0) else { self.flags[3] = true; return None }
+                match range { Some(bounds) => { self.addresses[0] = bounds[0]; self.addresses[1] = bounds[1]; self.flags[0] = true }, None => {} }
+                self.branches.clear()
+                self.branches.push(function)
+                self.walkedFrom.clear()
+                self.walkedTo.clear()
+                self.counters[2] = 0
+                self.flags[1] = true
+                self.flags[2] = false
+            }
+            if !self.flags[2] {
+                let start = self.branches.pop() else { self.flags[1] = false; continue }
+                self.addresses[3] = start
+                self.addresses[2] = start
+                self.flags[2] = true
+            }
+            if self.counters[2] >= 2048 || self.addresses[3] >= self.addresses[1] || self.alreadyWalked() {
+                self.finishBranch()
+                continue
+            }
+            self.counters[2] += 1
+            if !self.code.prepare(self.addresses[3]) { self.finishBranch(); continue }
+            let instruction = self.code.decode(self.x64) else { self.finishBranch(); continue }
+            let length = instruction & 255
+            if length > (self.addresses[1] as u64) - (self.addresses[3] as u64) { self.finishBranch(); continue }
+            match self.global() { Some(global) => return Some(global), None => {} }
+            let after = self.addresses[3].add(length)
+            let target = self.code.target(after, (instruction >> 32) as u32 as i32)
+            let flow = (instruction >> 8) & 255
+            self.addresses[3] = after
+            if flow == 1 || flow == 2 || flow == 3 {
+                match target {
+                    Some(address) => {
+                        let inner = self.flags[0] && address >= self.addresses[0] && address < self.addresses[1]
+                        if flow == 1 && (!self.flags[0] || inner) || flow == 2 && inner { self.branch(address) }
+                        else { self.enqueue(address) }
+                    },
+                    None => {},
+                }
+            }
+            if flow == 2 || flow == 4 { self.finishBranch() }
+        }
+        return None
     }
 }

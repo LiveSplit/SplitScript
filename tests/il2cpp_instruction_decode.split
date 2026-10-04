@@ -1,0 +1,10 @@
+// Compiler-owned probe for the private instruction decoder.
+state "game.exe" {}
+onAttach { __splitscript_stdlib_instruction_probe() }
+fn __splitscript_stdlib_instruction_probe() {
+    let module = process.loadedModule("code.dll") else return
+    let code = UnityIl2CppCode { module, positions: [0, 0], cache: [None], pending: [false] }
+    if !code.prepare(module.address) { setVariable("instruction", 0); return }
+    let x64 = (process.read<u8>(0x2000) else 0) != 0
+    setVariable("instruction", code.decode(x64) else 0)
+}

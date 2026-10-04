@@ -1,3 +1,4 @@
+import {installIl2cppExports} from './support/il2cpp_exports_fixture.mjs';
 import fs from "node:fs";
 
 const wasmPath = process.argv[2];
@@ -33,16 +34,7 @@ gameAssemblyView.setBigUint64(0x100, 0x1200n, true);
 gameAssemblyView.setBigUint64(0x220, 0x1300n, true);
 gameAssemblyView.setInt32(0x310, 42, true);
 gameAssemblyView.setInt32(0x400, 0xfc, true);
-gameAssembly.set([0x75, 0x11, 0x48, 0x8b, 0x1d], 0x500);
-gameAssemblyView.setInt32(0x505, 0x2f7, true);
-gameAssembly.set([0x48, 0x3b, 0x1d], 0x509);
-gameAssemblyView.setInt32(0x50c, 0x808 - 0x510, true);
-gameAssembly.set(new TextEncoder().encode("global-metadata.dat\0"), 0x600);
-gameAssembly.set([0x48, 0x8d, 0x0d], 0x700);
-gameAssemblyView.setInt32(0x703, -0x107, true);
-gameAssembly.set([0x48, 0xc1, 0xe9], 0x720);
-gameAssembly.set([0x48, 0x89, 0x05], 0x740);
-gameAssemblyView.setInt32(0x743, 0x1b9, true);
+installIl2cppExports(gameAssembly, {base: 0x1000n});
 gameAssemblyView.setBigUint64(0x800, 0x1810n, true);
 gameAssemblyView.setBigUint64(0x808, 0x1818n, true);
 gameAssemblyView.setBigUint64(0x810, 0x1a00n, true);
@@ -195,13 +187,8 @@ if (scalarReads > 64) {
     throw new Error(`exceeded the scalar read budget: ${scalarReads}`);
 }
 
-const activeScanTicks = scanBytesPerTick.filter((bytes) => bytes > 0);
-if (activeScanTicks.length < 6) {
-    throw new Error(
-        `expected Unity discovery to yield across at least six scan ticks, got ${JSON.stringify(scanBytesPerTick)}`,
-    );
-}
-
+// These short exported getters fit in one walk slice. Long walks have separate
+// cooperative-budget coverage; attachment no longer scans the whole module.
 if (Math.max(...scanBytesPerTick) > 8192) {
     throw new Error(
         `expected bounded Unity discovery work per tick, got ${JSON.stringify(scanBytesPerTick)}`,

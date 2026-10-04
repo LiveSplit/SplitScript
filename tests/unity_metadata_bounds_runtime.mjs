@@ -10,8 +10,9 @@ const modes = ['valid', 'named namespace', 'late image', 'late name', 'late coun
     'assembly overflow', 'class overflow', 'class name overflow', 'table overflow',
     'excessive count', 'large', 'large retry', 'large images', 'large images retry', 'cancel'];
 let cases = 0, peakReads = 0;
-for (const route of ['mono image', 'mono assembly', 'il2cpp image']) for (const width of [32, 64]) {
-    const mono = route.startsWith('mono'), exact = route !== 'mono assembly', wide = width === 64;
+for (const route of ['mono image', 'mono version image', 'il2cpp image']) for (const width of [32, 64]) {
+    // Windows profiles use image names whether selected by identity or version.
+    const mono = route.startsWith('mono'), exact = route !== 'mono version image', wide = width === 64;
     const bytes = width / 8, p = BigInt(bytes), limit = (1n << BigInt(width)) - 1n;
     const make = () => mono
         ? createMonoPeFixture(exact ? profiles.builds.find(p => p.width === width && p.version === 'V2') : {width, version: 'V2', exact: false, playerVersion: [2020, 1]})
@@ -35,8 +36,7 @@ for (const route of ['mono image', 'mono assembly', 'il2cpp image']) for (const 
         };
         const assembly = 0x11000n, image = 0x12000n, table = 0x13000n, klass = 0x14000n;
         const imageSlot = assembly + BigInt(mono ? (wide ? 0x60 : 0x44) : 0);
-        const nameSlot = route === 'mono assembly' ? assembly + BigInt(wide ? 0x10 : 8)
-            : image + BigInt(mono ? (wide ? 0x28 : 0x18) : bytes);
+        const nameSlot = image + BigInt(mono ? (wide ? 0x28 : 0x18) : bytes);
         const className = BigInt(mono ? (wide ? 0x48 : 0x2c) : (wide ? 0x10 : 8));
         const next = BigInt(wide ? 0x108 : 0xa8);
         const countSlot = image + BigInt(mono ? (wide ? 0x4d8 : 0x360) : (wide ? 0x18 : 0xc));
@@ -108,7 +108,7 @@ for (const route of ['mono image', 'mono assembly', 'il2cpp image']) for (const 
             } else while(ticks<30) update();
             assert(!host.messages.includes('42'),`${label}: accepted incomplete metadata`);
             const retry = mode.startsWith('late ') || ['class name null','class name unreadable','name overflow','class name overflow'].includes(mode)
-                || mode==='image overflow'&&route!=='mono assembly';
+                || mode==='image overflow';
             if (mode === 'large retry') {
                 assert(classReads >= 128,`${label}: never reached a later batch`);
                 ptr(lateName,0x70000n);

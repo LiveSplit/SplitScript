@@ -1,7 +1,8 @@
+import {installIl2cppExports} from './il2cpp_exports_fixture.mjs';
 // Independent mapped Windows IL2CPP memory, including inline and indirect
 // image starts. Never derive these offsets from the generated profile catalog.
 export function createIl2cppPeFixture({ version = [2021, 3, 11, 23713], width = 64,
-    playerVersion = version, storeVariant = 0, falseCandidate = false, secondField = false } = {}) {
+    playerVersion = version, secondField = false, fallback = false, imageSize = 0x2000 } = {}) {
     const wide = width === 64;
     const pointerBytes = width / 8;
     // Independent layout boundaries: field count x64/x86, statics x64/x86,
@@ -22,11 +23,10 @@ export function createIl2cppPeFixture({ version = [2021, 3, 11, 23713], width = 
     const fieldCount = layout[wide ? 0 : 1], staticsOffset = layout[wide ? 2 : 3];
     const inline = !layout[4], fieldStride = layout[wide ? 5 : 6];
     const base = wide ? 0x100001000n : 0x1000n;
-    const image = new Uint8Array(0x2000);
+    const image = new Uint8Array(imageSize);
     const view = new DataView(image.buffer);
     const u16 = (at, value) => view.setUint16(at, value, true);
     const u32 = (at, value) => view.setUint32(at, value, true);
-    const relative = (at, target) => u32(at, Number(BigInt.asUintN(32, target - base - BigInt(at + 4))));
     const memory = new Map();
     const write = (address, bytes) => {
         for (let i = 0; i < bytes.length; i++) {
@@ -54,34 +54,7 @@ export function createIl2cppPeFixture({ version = [2021, 3, 11, 23713], width = 
     u16(0x98, wide ? 0x20b : 0x10b); u32(0xd0, image.length);
     u32(wide ? 0x104 : 0xf4, 16);
     const assemblies = base + 0xc00n, typeInfo = base + 0xc20n;
-    const assemblyCode = (at, valid) => {
-        if (wide) {
-            image.set([0x75, 0x10, 0x48, 0x8b, 0x1d, 0, 0, 0, 0, 0x48, 0x3b, 0x1d], at);
-            relative(at + 5, assemblies);
-            relative(at + 12, assemblies + (valid ? 8n : 16n));
-        } else {
-            image.set([0x75, 0x10, 0x8b, 0x35, 0, 0, 0, 0, 0x2b, 0xf9, 0x3b, 0x35], at);
-            u32(at + 4, Number(assemblies));
-            u32(at + 12, Number(assemblies + (valid ? 4n : 8n)));
-        }
-    };
-    if (falseCandidate) assemblyCode(0x280, false);
-    assemblyCode(0x300, true);
-    image.set(new TextEncoder().encode("global-metadata.dat\0"), 0x600);
-    if (wide) {
-        image.set([0x48, 0x8d, 0x0d], 0x700); relative(0x703, base + 0x600n);
-        image.set([0x48, 0xc1, 0xe9, 0x03], 0x710);
-        image.set([0x48, 0x89, 0x05], 0x730); relative(0x733, typeInfo);
-    } else {
-        image.set([0x68, 0, 0, 0, 0, 0xe8], 0x700); u32(0x701, Number(base + 0x600n));
-        const stores = [
-            [[0xc1, 0xea, 2, 0x52, 0xe8, 0, 0, 0, 0, 0xa3], 10],
-            [[0xc1, 0xea, 2, 0x52, 0xe8, 0, 0, 0, 0, 0x8b, 0x0d, 0, 0, 0, 0, 0xa3], 16],
-            [[0xff, 0xb0, 0xf4, 0, 0, 0, 0xe8, 0, 0, 0, 0, 0xa3], 12],
-        ];
-        const [bytes, displacement] = stores[storeVariant];
-        image.set(bytes, 0x730); u32(0x730 + displacement, Number(typeInfo));
-    }
+    installIl2cppExports(image, {base, width, assemblies, typeInfo, fallback});
     const vector = 0x10000n, assembly = 0x11000n, managedImage = 0x12000n;
     const types = 0x13000n, klass = 0x14000n, fields = 0x15000n, statics = 0x16000n;
     ptr(assemblies, vector); ptr(assemblies + BigInt(pointerBytes), vector + BigInt(pointerBytes));

@@ -1,6 +1,6 @@
 # ASR follow-up: October 2026 porting plan
 
-Status: implementation started on 2026-10-04. Steps 0 and 1 are complete. Steps 2–6 remain; Mono profiles are next.
+Status: steps 0–3 completed on 2026-10-04. Steps 4–6 remain; scene-manager profiles and readers are next.
 This is a finite follow-up to the [completed Unity migration](UNITY_FINISH.md),
 not a reopening of its optimization work.
 
@@ -257,7 +257,9 @@ At the start, `tests/baselines/unity.json` recorded **26,151 bytes explicit /
 109,217 bytes automatic** for Lunistice with `release-size-optimized-wasm`.
 Its compiler stamp was `0a0686da94e1`. Step 0 reproduced those measurements
 exactly at `bff00fe`; step 1 records **26,142 / 108,592 bytes**, and step 2
-records **26,142 / 101,781 bytes**.
+records **26,142 / 101,781 bytes**. Step 3 records **33,022 / 104,790 bytes**;
+the export reader and instruction walk have a measured cost, detailed in
+`BASELINES.md`.
 The old 32,121-byte result used an earlier output pipeline and is historical.
 Do not reset the new budget upward to it or compare different pipelines.
 
@@ -329,7 +331,7 @@ The next commit-sized slice is step 2 (Mono profiles), followed by discovery,
 scenes, scanner changes, and final verification. No optimization project was
 added to the remaining scope.
 
-## Completed checkpoint: step 2 � Mono profiles
+## Completed checkpoint: step 2 — Mono profiles
 
 Replaced `MonoVersion` and all family factories/detection probes with complete
 public `MonoProfile` descriptors. The importer pins the same final ASR revision
@@ -359,3 +361,51 @@ size measurements. Coverage is synthetic; no native Linux/macOS game was run.
 Nested managed values and snapshots are unchanged. The next bounded slice is
 step 3: replace IL2CPP signature/global-metadata discovery with the new export
 walk and remove its predecessor.
+
+
+## Completed checkpoint: step 3 — export-based IL2CPP discovery
+
+Replaced both old signature/global-metadata discovery routes with the final
+ASR #179 export walk. Assemblies start at `il2cpp_domain_get_assemblies`;
+the type table starts at `il2cpp_image_get_class` or its older fallback export.
+The decoder follows instruction boundaries, conditional branches, calls and
+tail jumps, using x64 exception-directory bounds when present. Getter/master
+patterns cover both pointer widths. Unsupported encodings terminate that branch.
+
+The private cursor uses mutable arrays because SplitScript struct fields are
+immutable. Limits match upstream, with an additional 64-work-unit cooperative
+slice and a 15-byte instruction limit. Accepted globals and complete patterns
+must fit their module/function ranges. Transient code reads restart on a later
+tick; an exhausted readable walk reports failure and waits for process closure.
+All state belongs to the attachment, so cancellation and reattachment start fresh.
+
+The new independent export fixtures replace old signature anchors in every
+IL2CPP attachment fixture. The 54-case walk matrix covers both widths, fallback
+exports, getter variants, call-depth/queue/instruction limits, operand decoys,
+returns/unsupported encodings, cycles, function boundaries, out-of-module globals,
+cache refills, transient reads and cancellation. A long walk must span at least
+32 ticks. The private decoder probe separately checks instruction lengths and
+control-flow operands in Debug and Release.
+
+Lunistice's nine registered scenarios, base/DLC Release fixtures, profile matrix,
+instance enumeration, 20 selected nested-managed/snapshot scenarios and metadata
+bounds pass. The metadata-bounds fixture was corrected to reflect step 2:
+Windows Mono profiles use image names for version selection as well as identity
+selection, rather than the removed assembly-name fallback.
+
+The frozen checkpoint is `target/asr-followup/03-il2cpp-discovery/`, with exact
+source/artifact hashes. Lunistice source is unchanged. Its explicit build is
+33,022 bytes (+6,880) and automatic build 104,790 (+3,009). The required export
+reader/decoder/walk explains this increase; no old discovery remains. Non-Unity
+and explicit Mono sizes are unchanged. See `BASELINES.md` for section, helper
+and resource accounting. The user reported that this exact checkpoint worked in-game.
+
+All eight private runtime suites pass in Debug and Release, including 89 direct
+decoder cases per build profile. Seven focused compiler/catalog checks pass,
+including explicit profile/width demand and catalog documentation. The final
+54-case walk matrix passes in both profiles, including cooperative timing.
+Rust formatting and diff whitespace checks pass. Builds/tests were serialized
+under the existing memory guard; the agent did not launch the game.
+
+The next bounded slice is step 4 (scenes), followed by step 5 (scanner parity)
+and step 6 (final verification). General optimizer work remains outside this plan.
